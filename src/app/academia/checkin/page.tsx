@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Check, Loader2, Search, Undo2, UserCheck, UserPlus } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, Loader2, Search, Undo2, UserCheck, UserPlus } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { TableSkeleton } from "@/components/ui/table-skeleton"
 import {
   createCheckIn,
   deleteCheckIn,
@@ -14,6 +15,8 @@ import {
   getGymMembers,
   type GymCheckIn,
   type GymMember,
+  type MemberFilter,
+  type PaginationInfo,
 } from "@/lib/api"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { MemberStatusBadge, ToneText } from "@/components/academia/member-status-badge"
@@ -22,13 +25,27 @@ import { ACCESS_METHOD_LABEL, effectiveStatus, formatTimeBR, lastCheckInLabel, p
 import { formatCpf } from "@/lib/schemas/client"
 import { cn } from "@/lib/utils"
 
-const DEBOUNCE_MS = 250
+const DEBOUNCE_MS = 300
+const PAGE_SIZE = 30
+
+const STATUS_FILTERS: { value: MemberFilter; label: string }[] = [
+  { value: "ACTIVE", label: "Ativos" },
+  { value: "ALL", label: "Todos" },
+  { value: "AT_RISK", label: "Em risco" },
+  { value: "INACTIVE", label: "Inativos" },
+]
 
 export default function CheckInPage() {
   const inputRef = useRef<HTMLInputElement>(null)
-  const [search, setSearch] = useState("")
-  const [results, setResults] = useState<GymMember[]>([])
-  const [searching, setSearching] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [query, setQuery] = useState("")
+  const [status, setStatus] = useState<MemberFilter>("ACTIVE")
+  const [page, setPage] = useState(1)
+
+  const [members, setMembers] = useState<GymMember[]>([])
+  const [pagination, setPagination] = useState<PaginationInfo | null>(null)
+  const [loadingMembers, setLoadingMembers] = useState(true)
+
   const [registeringId, setRegisteringId] = useState<string | null>(null)
   const [justRegistered, setJustRegistered] = useState<string | null>(null)
   const [today, setToday] = useState<GymCheckIn[]>([])
@@ -45,34 +62,37 @@ export default function CheckInPage() {
     }
   }, [])
 
+  const loadMembers = useCallback(async () => {
+    try {
+      setLoadingMembers(true)
+      const res = await getGymMembers({ status, search: query, page, limit: PAGE_SIZE })
+      setMembers(res.members)
+      setPagination(res.pagination)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao carregar alunos")
+      setMembers([])
+      setPagination(null)
+    } finally {
+      setLoadingMembers(false)
+    }
+  }, [status, query, page])
+
   useEffect(() => {
     void loadToday()
     inputRef.current?.focus()
   }, [loadToday])
 
   useEffect(() => {
-    const term = search.trim()
-    if (term.length < 2) {
-      setResults([])
-      return
-    }
-    let cancelled = false
-    const t = setTimeout(async () => {
-      setSearching(true)
-      try {
-        const res = await getGymMembers({ search: term, limit: 8 })
-        if (!cancelled) setResults(res.members)
-      } catch {
-        if (!cancelled) setResults([])
-      } finally {
-        if (!cancelled) setSearching(false)
-      }
+    void loadMembers()
+  }, [loadMembers])
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQuery(searchTerm.trim())
+      setPage(1)
     }, DEBOUNCE_MS)
-    return () => {
-      cancelled = true
-      clearTimeout(t)
-    }
-  }, [search])
+    return () => clearTimeout(t)
+  }, [searchTerm])
 
   const register = async (member: GymMember) => {
     try {
@@ -81,18 +101,17 @@ export default function CheckInPage() {
       if (res.alreadyCheckedIn) {
         toast.info(`${member.name} já tinha presença registrada há pouco.`)
       } else if (res.reactivated) {
-        toast.success(`${member.name} voltou! Presença registrada e aluno reativado 🎉`)
+        toast.success(`${member.name} voltou! Presença registrada e aluno reativado.`)
         window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT))
       } else {
-        toast.success(`Presença de ${member.name} registrada ✅`)
+        toast.success(`Presença de ${member.name} registrada.`)
       }
       if (res.member.daysToPlanExpiry !== null && res.member.daysToPlanExpiry < 0) {
         toast.warning(`Atenção: o plano de ${member.name} está vencido.`)
       }
       setJustRegistered(member.id)
       setTimeout(() => setJustRegistered(null), 2500)
-      setSearch("")
-      setResults([])
+      setMembers((prev) => prev.map((m) => (m.id === res.member.id ? res.member : m)))
       inputRef.current?.focus()
       void loadToday()
     } catch (err) {
@@ -113,43 +132,84 @@ export default function CheckInPage() {
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && results.length === 1 && !registeringId) {
+    if (e.key === "Enter" && members.length === 1 && !registeringId && !loadingMembers) {
       e.preventDefault()
-      void register(results[0]!)
+      void register(members[0]!)
     }
   }
+
+  const changeStatus = (s: MemberFilter) => {
+    setStatus(s)
+    setPage(1)
+  }
+
+  const total = pagination?.total ?? 0
 
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="mx-auto max-w-6xl space-y-6">
         <AcademiaPageHeader
           title="Registrar presença"
-          subtitle="Digite o nome, CPF, telefone ou senha da catraca do aluno e toque em Registrar."
+          subtitle="Lista de alunos para toque rápido na recepção. Use a busca para filtrar por nome, CPF, telefone ou senha da catraca."
         />
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          <div className="space-y-4 lg:col-span-3">
+        <div className="grid gap-5 lg:grid-cols-5">
+          <div className="space-y-2.5 lg:col-span-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 ref={inputRef}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder="Buscar aluno..."
-                className="h-14 rounded-xl pl-12 text-lg shadow-sm"
+                placeholder="Filtrar alunos..."
+                className="h-11 rounded-lg pl-9 text-base shadow-sm"
                 autoComplete="off"
-                aria-label="Buscar aluno"
+                aria-label="Filtrar alunos"
               />
-              {searching && (
+              {loadingMembers && searchTerm !== query && (
                 <Loader2 className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin text-muted-foreground" />
               )}
             </div>
 
-            {search.trim().length >= 2 && !searching && results.length === 0 && (
+            <div className="-mx-1 flex flex-wrap gap-2 px-1">
+              {STATUS_FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  onClick={() => changeStatus(f.value)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors sm:text-sm",
+                    status === f.value
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background hover:bg-muted"
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {!loadingMembers && total > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {total} aluno{total === 1 ? "" : "s"}
+                {query ? ` para “${query}”` : ""}
+                {pagination && pagination.totalPages > 1
+                  ? ` · página ${pagination.page} de ${pagination.totalPages}`
+                  : ""}
+              </p>
+            )}
+
+            {loadingMembers ? (
+              <div>
+                <TableSkeleton rows={8} columns={1} />
+              </div>
+            ) : members.length === 0 ? (
               <Card className="rounded-xl">
                 <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-                  <p className="text-sm text-muted-foreground">Nenhum aluno encontrado para “{search}”.</p>
+                  <p className="text-sm text-muted-foreground">
+                    {query ? `Nenhum aluno para “${query}”.` : "Nenhum aluno neste filtro."}
+                  </p>
                   <Button asChild variant="outline" size="sm">
                     <Link href="/academia/alunos?novo=1">
                       <UserPlus className="mr-2 h-4 w-4" /> Cadastrar novo aluno
@@ -157,58 +217,103 @@ export default function CheckInPage() {
                   </Button>
                 </CardContent>
               </Card>
-            )}
-
-            <div className="space-y-3">
-              {results.map((m) => {
-                const status = effectiveStatus(m)
-                const plan = planLabel(m)
-                return (
-                  <Card
-                    key={m.id}
-                    className={cn(
-                      "rounded-xl shadow-sm transition-colors",
-                      justRegistered === m.id && "border-emerald-400 bg-emerald-50"
-                    )}
-                  >
-                    <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="truncate text-base font-semibold">{m.name}</p>
-                          <MemberStatusBadge status={status} />
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {m.cpf ? `CPF ${formatCpf(m.cpf)} · ` : ""}{lastCheckInLabel(m)}
-                        </p>
-                        <p className="mt-0.5 text-xs">
-                          {m.planName ? <span className="text-slate-600">{m.planName} · </span> : null}
-                          <ToneText tone={plan.tone}>{plan.text}</ToneText>
-                        </p>
-                      </div>
-                      <Button
-                        size="lg"
-                        className="h-12 shrink-0 sm:w-44"
-                        onClick={() => register(m)}
-                        disabled={registeringId !== null}
-                      >
-                        {registeringId === m.id ? (
-                          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        ) : (
-                          <UserCheck className="mr-2 h-5 w-5" />
+            ) : (
+              <>
+                <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
+                  {members.map((m) => {
+                    const st = effectiveStatus(m)
+                    const plan = planLabel(m)
+                    const inactive = st === "INACTIVE"
+                    const metaParts = [
+                      m.cpf ? formatCpf(m.cpf) : null,
+                      lastCheckInLabel(m),
+                      m.planName ?? null,
+                      plan.text,
+                    ].filter(Boolean)
+                    return (
+                      <div
+                        key={m.id}
+                        className={cn(
+                          "flex items-center gap-2 border-b px-2.5 py-1.5 last:border-b-0 sm:gap-3 sm:px-3 sm:py-2",
+                          justRegistered === m.id && "bg-emerald-50"
                         )}
-                        {status === "INACTIVE" ? "Registrar e reativar" : "Registrar"}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <Link
+                              href={`/academia/alunos/${m.id}`}
+                              className="truncate text-sm font-semibold leading-tight hover:underline"
+                            >
+                              {m.name}
+                            </Link>
+                            <MemberStatusBadge status={st} className="hidden shrink-0 px-2 py-0 text-[10px] sm:inline-flex" />
+                          </div>
+                          <p className="truncate text-[11px] leading-snug text-muted-foreground sm:text-xs">
+                            <MemberStatusBadge status={st} className="mr-1.5 inline-flex shrink-0 px-1.5 py-0 text-[10px] sm:hidden" />
+                            {metaParts.map((part, i) => (
+                              <span key={i}>
+                                {i > 0 ? " · " : ""}
+                                {i === metaParts.length - 1 ? (
+                                  <ToneText tone={plan.tone}>{part}</ToneText>
+                                ) : (
+                                  part
+                                )}
+                              </span>
+                            ))}
+                          </p>
+                        </div>
+                        <Button
+                          size="sm"
+                          className="h-8 shrink-0 px-2.5 text-xs sm:h-8 sm:px-3"
+                          title={inactive ? "Registrar presença e reativar aluno" : "Registrar presença"}
+                          onClick={() => register(m)}
+                          disabled={registeringId !== null}
+                        >
+                          {registeringId === m.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin sm:mr-1" />
+                          ) : (
+                            <UserCheck className="h-3.5 w-3.5 sm:mr-1" />
+                          )}
+                          <span className="hidden sm:inline">{inactive ? "Reativar" : "Registrar"}</span>
+                          <span className="sm:hidden">{inactive ? "Reat." : "OK"}</span>
+                        </Button>
+                      </div>
+                    )
+                  })}
+                </div>
 
-            {search.trim().length < 2 && (
-              <p className="px-1 text-sm text-muted-foreground">
-                Dica: se aparecer só um aluno na busca, é só apertar <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs">Enter</kbd>.
-              </p>
+                {pagination && pagination.totalPages > 1 && (
+                  <div className="flex items-center justify-between gap-2 pt-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!pagination.hasPrev}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    >
+                      <ChevronLeft className="mr-1 h-4 w-4" /> Anterior
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      Página {pagination.page} de {pagination.totalPages}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!pagination.hasNext}
+                      onClick={() => setPage((p) => p + 1)}
+                    >
+                      Próxima <ChevronRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
+
+            <p className="px-1 text-xs text-muted-foreground">
+              Dica: com um único aluno na lista, pressione{" "}
+              <kbd className="rounded border bg-muted px-1.5 py-0.5 text-xs">Enter</kbd> para registrar.
+            </p>
           </div>
 
           <Card className="rounded-2xl shadow-sm lg:col-span-2">
@@ -216,7 +321,9 @@ export default function CheckInPage() {
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Check className="h-5 w-5 text-emerald-600" /> Presenças de hoje
               </CardTitle>
-              <CardDescription>{today.filter((c) => c.result === "GRANTED" && c.direction === "IN").length} presença(s)</CardDescription>
+              <CardDescription>
+                {today.filter((c) => c.result === "GRANTED" && c.direction === "IN").length} presença(s)
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {loadingToday ? (
@@ -238,15 +345,15 @@ export default function CheckInPage() {
                         </span>
                       </span>
                       {c.method === "MANUAL" && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 shrink-0 text-muted-foreground"
-                        title="Desfazer (registrado por engano)"
-                        onClick={() => undo(c)}
-                      >
-                        <Undo2 className="h-4 w-4" />
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 shrink-0 text-muted-foreground"
+                          title="Desfazer (registrado por engano)"
+                          onClick={() => undo(c)}
+                        >
+                          <Undo2 className="h-4 w-4" />
+                        </Button>
                       )}
                     </li>
                   ))}

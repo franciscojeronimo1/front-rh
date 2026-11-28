@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
   ArrowLeft,
@@ -13,6 +13,7 @@ import {
   Pencil,
   QrCode,
   RotateCcw,
+  Trash2,
   UserCheck,
   UserX,
   X,
@@ -33,6 +34,7 @@ import {
   cancelMembership,
   createCheckIn,
   deactivateGymMember,
+  deleteGymMember,
   getGymMember,
   getMemberPayments,
   getMemberships,
@@ -71,8 +73,21 @@ const PAYMENT_STATUS: Record<GymPayment["status"], { label: string; tone: "ok" |
   CANCELLED: { label: "Cancelado", tone: "none" },
 }
 
+type PendingConfirm = {
+  title: string
+  description: string
+  label: string
+  ok: string
+  fn: () => Promise<unknown>
+  /** false = não recarrega a ficha (ex.: exclusão com redirecionamento) */
+  reload?: boolean
+  onSuccess?: () => void
+  destructive?: boolean
+}
+
 export default function AlunoDetalhePage() {
   const params = useParams()
+  const router = useRouter()
   const id = params.id as string
   const isAdmin = useIsAdmin()
 
@@ -106,14 +121,22 @@ export default function AlunoDetalhePage() {
     return () => clearTimeout(t)
   }, [load])
 
-  const [confirm, setConfirm] = useState<{ title: string; description: string; label: string; ok: string; fn: () => Promise<unknown> } | null>(null)
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
   const [confirming, setConfirming] = useState(false)
   const runConfirmed = async () => {
     if (!confirm) return
     setConfirming(true)
-    await run(confirm.fn, confirm.ok)
-    setConfirming(false)
-    setConfirm(null)
+    try {
+      await confirm.fn()
+      toast.success(confirm.ok)
+      confirm.onSuccess?.()
+      if (confirm.reload !== false) await load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro")
+    } finally {
+      setConfirming(false)
+      setConfirm(null)
+    }
   }
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -199,6 +222,27 @@ export default function AlunoDetalhePage() {
                   <UserX className="mr-2 h-4 w-4" /> Desativar
                 </Button>
               )
+            )}
+            {isAdmin && (
+              <Button
+                variant="outline"
+                className="text-red-600"
+                onClick={() =>
+                  setConfirm({
+                    title: "Excluir aluno",
+                    description:
+                      `Tem certeza que deseja excluir ${member.name}? Esta ação não pode ser desfeita. Serão removidos o cadastro, matrículas, mensalidades, credenciais de catraca e o histórico de acessos. Para manter o histórico, use Desativar.`,
+                    label: "Excluir definitivamente",
+                    ok: `${member.name} foi excluído`,
+                    fn: () => deleteGymMember(member.id),
+                    reload: false,
+                    onSuccess: () => router.push("/academia/alunos"),
+                    destructive: true,
+                  })
+                }
+              >
+                <Trash2 className="mr-2 h-4 w-4" /> Excluir
+              </Button>
             )}
           </div>
         </div>
@@ -433,7 +477,7 @@ export default function AlunoDetalhePage() {
         confirmLabel={confirm?.label ?? "Confirmar"}
         onConfirm={runConfirmed}
         loading={confirming}
-        destructive
+        destructive={confirm?.destructive !== false}
       />
     </div>
   )

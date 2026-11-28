@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Search,
   UserCheck,
+  Trash2,
   Upload,
   UserPlus,
   UserX,
@@ -41,12 +42,14 @@ import {
 import {
   createCheckIn,
   deactivateGymMember,
+  deleteGymMember,
   getGymMembers,
   reactivateGymMember,
   type GymMember,
   type MemberFilter,
   type PaginationInfo,
 } from "@/lib/api"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { MemberStatusBadge, ToneText } from "@/components/academia/member-status-badge"
 import { MemberFormDialog } from "@/components/academia/member-form-dialog"
@@ -108,6 +111,8 @@ function AlunosContent() {
   const [searchTerm, setSearchTerm] = useState(q)
   const [planFor, setPlanFor] = useState<GymMember | null>(null)
   const [creatingState, setCreatingState] = useState(false)
+  const [memberToDelete, setMemberToDelete] = useState<GymMember | null>(null)
+  const [deleting, setDeleting] = useState(false)
   // "?novo=1" (vindo do painel ou da tela de presença) abre o cadastro mesmo se a página já estiver montada
   const novoParam = searchParams.get("novo") === "1"
   const creating = creatingState || novoParam
@@ -174,6 +179,21 @@ function AlunosContent() {
     }
   }
 
+  const confirmDelete = async () => {
+    if (!memberToDelete) return
+    try {
+      setDeleting(true)
+      await deleteGymMember(memberToDelete.id)
+      toast.success(`${memberToDelete.name} foi excluído`)
+      setMemberToDelete(null)
+      void load()
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Erro ao excluir aluno")
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const quickCheckIn = async (m: GymMember) => {
     try {
       const res = await createCheckIn(m.id)
@@ -226,6 +246,14 @@ function AlunosContent() {
                 <UserX className="h-4 w-4" /> Desativar aluno
               </DropdownMenuItem>
             )
+          )}
+          {isAdmin && (
+            <DropdownMenuItem
+              className="text-red-600 focus:text-red-600"
+              onClick={() => setMemberToDelete(m)}
+            >
+              <Trash2 className="h-4 w-4" /> Excluir aluno
+            </DropdownMenuItem>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -406,6 +434,28 @@ function AlunosContent() {
           router.push(`/academia/alunos/${m.id}`)
         }}
       />
+
+      <ConfirmDialog
+        open={memberToDelete !== null}
+        onOpenChange={(open) => !open && !deleting && setMemberToDelete(null)}
+        title="Excluir aluno"
+        description={
+          <>
+            Tem certeza que deseja excluir <strong>{memberToDelete?.name}</strong>? Esta ação{" "}
+            <strong>não pode ser desfeita</strong>.
+          </>
+        }
+        confirmLabel="Excluir definitivamente"
+        cancelLabel="Cancelar"
+        destructive
+        loading={deleting}
+        onConfirm={confirmDelete}
+      >
+        <p className="text-sm text-muted-foreground">
+          Serão removidos o cadastro, matrículas, mensalidades, credenciais de catraca e o histórico de acessos
+          deste aluno. Para manter o histórico e só impedir novas entradas, use &quot;Desativar aluno&quot;.
+        </p>
+      </ConfirmDialog>
     </div>
   )
 }

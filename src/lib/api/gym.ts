@@ -301,6 +301,10 @@ export function reactivateGymMember(id: string) {
   )
 }
 
+export function deleteGymMember(id: string) {
+  return json<{ message: string }>(authenticatedFetch(`/gym/members/${id}`, { method: "DELETE" }))
+}
+
 export function createCheckIn(memberId: string) {
   return json<CheckInResult>(
     authenticatedFetch("/gym/checkins", { method: "POST", body: JSON.stringify({ memberId }) })
