@@ -6,6 +6,7 @@
 import { resetSubscriptionCacheForNewSession } from "@/lib/subscription-memory-cache"
 import { resetBusinessTypeCache } from "@/lib/business-type"
 import { resetBillingModeCache } from "@/lib/billing-mode"
+import { resetOrganizationCache } from "@/lib/organization-cache"
 
 export const AUTH_COOKIE_NAME = "auth-token"
 /** Cookie expira em 7 dias (em segundos). */
@@ -20,6 +21,7 @@ export function setAuthToken(token: string): void {
   resetSubscriptionCacheForNewSession()
   resetBusinessTypeCache()
   resetBillingModeCache()
+  resetOrganizationCache()
   localStorage.setItem("token", token)
   document.cookie = `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
@@ -33,6 +35,7 @@ export function clearAuth(): void {
   resetSubscriptionCacheForNewSession()
   resetBusinessTypeCache()
   resetBillingModeCache()
+  resetOrganizationCache()
   localStorage.removeItem("token")
   localStorage.removeItem("user")
   document.cookie = `${AUTH_COOKIE_NAME}=; path=/; max-age=0`

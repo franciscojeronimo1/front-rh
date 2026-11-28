@@ -5,10 +5,11 @@ import { usePathname, useRouter } from "next/navigation"
 import { Toaster } from "sonner"
 import { Sidebar } from "@/components/Sidebar"
 import { Button } from "@/components/ui/button"
-import { Menu } from "lucide-react"
+import { Dumbbell, Menu } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { NotificationBell } from "@/components/academia/notification-bell"
 import { useBusinessType } from "@/hooks/useBusinessType"
+import { useOrganization } from "@/hooks/useOrganization"
 import { homePathFor, isPathAllowed } from "@/lib/business-type"
 
 const SIDEBAR_COLLAPSED_KEY = "sidebar-collapsed"
@@ -19,6 +20,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { businessType, isGym: gymEnabled } = useBusinessType()
+  const organization = useOrganization()
+  const mobileBrandTitle = gymEnabled
+    ? organization?.name?.trim() || "Sua academia"
+    : "Sistema CGS"
   const [mounted, setMounted] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -115,7 +120,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <span className="font-semibold">Sistema CGS</span>
+          <span className="flex min-w-0 items-center gap-2 font-semibold">
+            {gymEnabled && (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Dumbbell className="h-4 w-4" strokeWidth={2} />
+              </span>
+            )}
+            <span className="truncate">{mobileBrandTitle}</span>
+          </span>
           {gymEnabled && <NotificationBell className="ml-auto" />}
         </header>
 

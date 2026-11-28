@@ -27,6 +27,8 @@ export interface GymSettings {
   deactivateOnPlanExpired: boolean
   planExpiredGraceDays: number
   notifyAtRisk: boolean
+  accessPassbackMinutes: number
+  accessBlockOnOverdue: boolean
   lastEvaluatedAt: string | null
 }
 

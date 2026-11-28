@@ -48,6 +48,7 @@ import { MemberStatusBadge, ToneText } from "@/components/academia/member-status
 import { MemberFormDialog } from "@/components/academia/member-form-dialog"
 import { MembershipDialog } from "@/components/academia/membership-dialog"
 import { PixChargeDialog } from "@/components/academia/pix-charge-dialog"
+import { MemberAccessPanel } from "@/components/academia/member-access-panel"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import {
   ACCESS_METHOD_LABEL,
@@ -84,6 +85,7 @@ export default function AlunoDetalhePage() {
   const [error, setError] = useState("")
   const [editOpen, setEditOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
+  const [tab, setTab] = useState<"geral" | "acesso">("geral")
 
   const load = useCallback(async () => {
     try {
@@ -201,6 +203,26 @@ export default function AlunoDetalhePage() {
           </div>
         </div>
 
+        <div className="flex gap-2 border-b border-slate-200 pb-1">
+          <button
+            type="button"
+            className={tab === "geral" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "px-3 py-2 text-sm text-muted-foreground"}
+            onClick={() => setTab("geral")}
+          >
+            Geral
+          </button>
+          <button
+            type="button"
+            className={tab === "acesso" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "px-3 py-2 text-sm text-muted-foreground"}
+            onClick={() => setTab("acesso")}
+          >
+            Acesso / catraca
+          </button>
+        </div>
+
+        {tab === "acesso" ? (
+          <MemberAccessPanel memberId={member.id} initialAccessCode={member.accessCode} />
+        ) : (
         <div className="grid gap-5 lg:grid-cols-3">
           <Card className="rounded-2xl shadow-sm">
             <CardHeader>
@@ -384,6 +406,7 @@ export default function AlunoDetalhePage() {
             </CardContent>
           </Card>
         </div>
+        )}
       </div>
 
       <MemberFormDialog member={member} open={editOpen} onOpenChange={setEditOpen} onSaved={() => void load()} />

@@ -225,6 +225,31 @@ export default function ConfiguracoesAcademiaPage() {
 
         <Card className="rounded-2xl shadow-sm">
           <CardHeader>
+            <CardTitle className="text-lg">Catraca</CardTitle>
+            <CardDescription>Regras aplicadas quando o agente valida senha, cartão ou digital.</CardDescription>
+          </CardHeader>
+          <CardContent className="divide-y pt-0">
+            <DaysRow
+              title="Anti-passback"
+              description="Minutos até liberar nova entrada do mesmo aluno no mesmo equipamento."
+              value={form.accessPassbackMinutes}
+              onChange={(v) => set("accessPassbackMinutes", v)}
+              min={1}
+              max={1440}
+              disabled={readOnly}
+            />
+            <ToggleRow
+              title="Bloquear com mensalidade vencida"
+              description="Negar acesso se houver parcela em atraso (além das regras de plano)."
+              checked={form.accessBlockOnOverdue}
+              onChange={(v) => set("accessBlockOnOverdue", v)}
+              disabled={readOnly}
+            />
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl shadow-sm">
+          <CardHeader>
             <CardTitle className="text-lg">Planos e vencimentos</CardTitle>
             <CardDescription>Funciona para alunos com data de vencimento preenchida.</CardDescription>
           </CardHeader>

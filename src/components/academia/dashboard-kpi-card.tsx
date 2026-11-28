@@ -1,0 +1,69 @@
+"use client"
+
+import Link from "next/link"
+import type { LucideIcon } from "lucide-react"
+import { Card, CardContent } from "@/components/ui/card"
+import {
+  academiaDashboardLayout,
+  academiaKpiIconSurface,
+  type AcademiaKpiTone,
+} from "@/lib/academia/dashboard-tokens"
+import { cn } from "@/lib/utils"
+
+export type AcademiaDashboardKpiCardProps = {
+  label: string
+  value: React.ReactNode
+  caption: string
+  icon: LucideIcon
+  tone: AcademiaKpiTone
+  href?: string
+  valueClassName?: string
+  highlight?: boolean
+}
+
+export function AcademiaDashboardKpiCard({
+  label,
+  value,
+  caption,
+  icon: Icon,
+  tone,
+  href,
+  valueClassName = "text-slate-900",
+  highlight,
+}: AcademiaDashboardKpiCardProps) {
+  const inner = (
+    <Card
+      className={cn(
+        "h-full overflow-hidden",
+        academiaDashboardLayout.card,
+        href && "cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-lg",
+        highlight && "ring-1 ring-primary/20"
+      )}
+    >
+      <CardContent className="p-5">
+        <div className="flex items-start justify-between gap-2">
+          <p className={academiaDashboardLayout.sectionLabel}>{label}</p>
+          <div
+            className={cn(
+              "flex h-10 w-10 items-center justify-center rounded-xl",
+              academiaKpiIconSurface[tone]
+            )}
+          >
+            <Icon className="h-5 w-5" strokeWidth={2} />
+          </div>
+        </div>
+        <p className={cn("mt-2 text-2xl font-bold tracking-tight md:text-3xl", valueClassName)}>{value}</p>
+        <p className="mt-2 text-xs text-slate-500">{caption}</p>
+      </CardContent>
+    </Card>
+  )
+
+  if (href) {
+    return (
+      <Link href={href} className="block h-full">
+        {inner}
+      </Link>
+    )
+  }
+  return inner
+}

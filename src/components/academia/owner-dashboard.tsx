@@ -7,17 +7,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import type { GymDashboardFinance } from "@/lib/api"
 import { formatDateBR, formatMoney, whatsappLink } from "@/lib/academia/format"
+import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { cn } from "@/lib/utils"
 
 /** Lista curta de inadimplentes (mensalidades vencidas e não pagas), com link para a ficha do aluno. */
 export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
   const { debtors, debtorsCount, overdueAmount } = finance
   return (
-    <Card className="rounded-2xl shadow-sm" data-testid="debtors-card">
-      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
+    <Card className={academiaDashboardLayout.card} data-testid="debtors-card">
+      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
         <div>
-          <CardTitle className="text-lg">Inadimplentes</CardTitle>
-          <CardDescription>
+          <CardTitle className={academiaDashboardLayout.panelTitle}>Inadimplentes</CardTitle>
+          <CardDescription className="text-slate-500">
             {debtorsCount === 0
               ? "Mensalidades vencidas e não pagas"
               : `${debtorsCount} aluno${debtorsCount === 1 ? "" : "s"} devendo ${formatMoney(overdueAmount)}`}
@@ -26,13 +27,15 @@ export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
       </CardHeader>
       <CardContent>
         {debtors.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <CheckCircle2 className="h-10 w-10 text-emerald-500" />
-            <p className="font-medium">Ninguém em atraso</p>
-            <p className="text-sm text-muted-foreground">Todas as mensalidades vencidas foram pagas.</p>
+          <div className="flex flex-col items-center gap-2 py-10 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10">
+              <CheckCircle2 className="h-6 w-6 text-emerald-600" strokeWidth={2} />
+            </div>
+            <p className="font-semibold text-slate-900">Ninguém em atraso</p>
+            <p className="text-sm text-slate-500">Todas as mensalidades vencidas foram pagas.</p>
           </div>
         ) : (
-          <ul className="divide-y">
+          <ul className="divide-y divide-slate-100">
             {debtors.map((d) => {
               const wa = whatsappLink(d.phone, d.name)
               return (
@@ -52,7 +55,13 @@ export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </Link>
                   {wa && (
-                    <Button asChild size="icon" variant="outline" className="shrink-0 border-emerald-300 text-emerald-700 hover:bg-emerald-50" title="Chamar no WhatsApp">
+                    <Button
+                      asChild
+                      size="icon"
+                      variant="outline"
+                      className="shrink-0 rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50"
+                      title="Chamar no WhatsApp"
+                    >
                       <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${d.name} no WhatsApp`}>
                         <MessageCircle className="h-4 w-4" />
                       </a>
@@ -84,15 +93,15 @@ export function MonthlyChartCard({ finance }: { finance: GymDashboardFinance }) 
   const BAR_AREA = 140
 
   return (
-    <Card className="rounded-2xl shadow-sm" data-testid="monthly-chart">
-      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
+    <Card className={academiaDashboardLayout.card} data-testid="monthly-chart">
+      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
         <div>
-          <CardTitle className="text-lg">Últimos {points.length} meses</CardTitle>
-          <CardDescription>
+          <CardTitle className={academiaDashboardLayout.panelTitle}>Últimos {points.length} meses</CardTitle>
+          <CardDescription className="text-slate-500">
             {mode === "revenue" ? "Mensalidades pagas por mês" : "Alunos novos e desativados por mês"}
           </CardDescription>
         </div>
-        <div className="flex shrink-0 rounded-lg border p-0.5 text-xs">
+        <div className="flex shrink-0 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-xs">
           {(
             [
               ["revenue", "Receita"],
@@ -104,8 +113,10 @@ export function MonthlyChartCard({ finance }: { finance: GymDashboardFinance }) 
               type="button"
               onClick={() => setMode(value)}
               className={cn(
-                "rounded-md px-2.5 py-1 font-medium transition-colors",
-                mode === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                "rounded-lg px-3 py-1.5 font-medium transition-colors",
+                mode === value
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-800"
               )}
             >
               {label}
@@ -123,7 +134,7 @@ export function MonthlyChartCard({ finance }: { finance: GymDashboardFinance }) 
                     {p.revenue > 0 ? formatMoney(p.revenue).replace(/,\d{2}$/, "") : "—"}
                   </span>
                   <div
-                    className="w-full max-w-12 rounded-t-md bg-emerald-500/80"
+                    className="w-full max-w-12 rounded-t-md bg-emerald-500"
                     style={{ height: Math.max(4, (p.revenue / maxRevenue) * BAR_AREA) }}
                     title={`${p.label}: ${formatMoney(p.revenue)} (${p.paymentsPaid} pagamento(s))`}
                   />
@@ -136,12 +147,12 @@ export function MonthlyChartCard({ finance }: { finance: GymDashboardFinance }) 
                   </span>
                   <div className="flex w-full max-w-12 items-end gap-1">
                     <div
-                      className="flex-1 rounded-t-md bg-blue-500/80"
+                      className="flex-1 rounded-t-md bg-blue-500"
                       style={{ height: Math.max(4, (p.newMembers / maxMembers) * BAR_AREA) }}
                       title={`${p.label}: ${p.newMembers} novo(s)`}
                     />
                     <div
-                      className="flex-1 rounded-t-md bg-slate-400/80"
+                      className="flex-1 rounded-t-md bg-slate-300"
                       style={{ height: Math.max(4, (p.deactivated / maxMembers) * BAR_AREA) }}
                       title={`${p.label}: ${p.deactivated} desativado(s)`}
                     />

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { Fragment, useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -29,6 +29,8 @@ import {
   Bell,
   Settings2,
   CreditCard,
+  DoorOpen,
+  ScanLine,
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -38,6 +40,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useSubscription } from "@/hooks/useSubscription"
 import { useBusinessType } from "@/hooks/useBusinessType"
+import { useOrganization } from "@/hooks/useOrganization"
 import { homePathFor } from "@/lib/business-type"
 import { clearAuth } from "@/lib/auth"
 
@@ -60,7 +63,9 @@ const navItems = [
       { href: "/academia/checkin", label: "Registrar presença", icon: UserCheck },
       { href: "/academia/alunos", label: "Alunos", icon: Users },
       { href: "/academia/planos", label: "Planos", icon: CreditCard },
+      { href: "/academia/acessos", label: "Acessos do dia", icon: ScanLine },
       { href: "/academia/avisos", label: "Avisos", icon: Bell },
+      { href: "/academia/configuracoes/catracas", label: "Catracas", icon: DoorOpen },
       { href: "/academia/configuracoes", label: "Regras automáticas", icon: Settings2 },
     ],
   },
@@ -277,7 +282,13 @@ export function Sidebar({ onClose, collapsed = false, onToggleCollapsed }: Sideb
   // Cobrança manual: tudo liberado e nada de coroa/upgrade
   const isPremium = isPremiumPlan || isBillingManual
   const { businessType, isGym: gymEnabled } = useBusinessType()
+  const organization = useOrganization()
   const [user, setUser] = useState<User | null>(null)
+
+  const isGymMode = gymEnabled && businessType === "GYM"
+  const BrandIcon = isGymMode ? Dumbbell : Package
+  const brandTitle = isGymMode ? organization?.name?.trim() || "Sua academia" : "Sistema CGS"
+  const brandSubtitle = isGymMode ? "Gestão · Sistema CGS" : organization?.name?.trim() || undefined
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -307,20 +318,39 @@ export function Sidebar({ onClose, collapsed = false, onToggleCollapsed }: Sideb
     >
       <div
         className={cn(
-          "flex h-14 items-center border-b border-sidebar-border shrink-0",
+          "flex min-h-14 shrink-0 items-center border-b border-sidebar-border py-3",
           isCollapsed ? "justify-center px-0" : "px-4"
         )}
       >
         <Link
           href={homePathFor(businessType)}
           onClick={onClose}
+          title={brandTitle}
           className={cn(
-            "flex items-center font-semibold",
-            isCollapsed ? "justify-center p-2" : "gap-2"
+            "flex min-w-0 items-center",
+            isCollapsed ? "justify-center p-2" : "gap-3"
           )}
         >
-          <Package className="h-6 w-6 text-primary shrink-0" />
-          {!isCollapsed && <span className="text-lg">Sistema CGS</span>}
+          <span
+            className={cn(
+              "flex shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary",
+              isCollapsed ? "h-10 w-10" : "h-10 w-10"
+            )}
+          >
+            <BrandIcon className="h-5 w-5" strokeWidth={2} />
+          </span>
+          {!isCollapsed && (
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold leading-tight text-sidebar-foreground">
+                {brandTitle}
+              </span>
+              {brandSubtitle && (
+                <span className="mt-0.5 block truncate text-[11px] font-medium text-muted-foreground">
+                  {brandSubtitle}
+                </span>
+              )}
+            </span>
+          )}
         </Link>
       </div>
 
@@ -331,6 +361,28 @@ export function Sidebar({ onClose, collapsed = false, onToggleCollapsed }: Sideb
           if ("gym" in item && item.gym && !gymEnabled) return null
           if ("standard" in item && item.standard && gymEnabled) return null
           if ("children" in item && item.children) {
+            const flattenGym = isGymMode && "gym" in item && item.gym
+            if (flattenGym) {
+              return (
+                <Fragment key={item.href}>
+                  {!isCollapsed && (
+                    <p className="px-3 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Menu
+                    </p>
+                  )}
+                  {item.children.map((child) => (
+                    <div key={child.href} onClick={onClose}>
+                      <NavLink
+                        href={child.href}
+                        label={child.label}
+                        icon={child.icon}
+                        collapsed={isCollapsed}
+                      />
+                    </div>
+                  ))}
+                </Fragment>
+              )
+            }
             return (
               <NavItemWithChildren
                 key={item.href}
