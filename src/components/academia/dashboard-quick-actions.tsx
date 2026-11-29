@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
-import { CreditCard, Settings2, UserCheck, Users } from "lucide-react"
+import { CalendarClock, CircleDollarSign, CreditCard, UserCheck, Users } from "lucide-react"
+import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   academiaDashboardLayout,
@@ -16,6 +17,7 @@ type QuickActionItem = {
   description: string
   icon: LucideIcon
   tone: AcademiaQuickActionTone
+  adminOnly?: boolean
 }
 
 const ACTIONS: QuickActionItem[] = [
@@ -34,27 +36,38 @@ const ACTIONS: QuickActionItem[] = [
     tone: "emerald",
   },
   {
+    href: "/academia/renovacoes",
+    title: "Renovações",
+    description: "Vencendo e vencidos",
+    icon: CalendarClock,
+    tone: "blue",
+  },
+  {
+    href: "/academia/financeiro",
+    title: "Financeiro",
+    description: "Receita e inadimplência",
+    icon: CircleDollarSign,
+    tone: "emerald",
+    adminOnly: true,
+  },
+  {
     href: "/academia/planos",
     title: "Planos",
     description: "Mensalidades e valores",
     icon: CreditCard,
     tone: "blue",
   },
-  {
-    href: "/academia/configuracoes",
-    title: "Regras automáticas",
-    description: "Risco, inatividade e avisos",
-    icon: Settings2,
-    tone: "slate",
-  },
 ]
 
 export function AcademiaDashboardQuickActions() {
+  const isAdmin = useIsAdmin()
+  const actions = ACTIONS.filter((a) => !a.adminOnly || isAdmin)
+
   return (
     <div>
       <h2 className={`mb-3 ${academiaDashboardLayout.sectionLabel}`}>Ações rápidas</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {ACTIONS.map(({ href, title, description, icon: Icon, tone }) => (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {actions.map(({ href, title, description, icon: Icon, tone }) => (
           <Link key={href} href={href} className="group block">
             <Card className={`h-full ${academiaDashboardLayout.cardInteractive}`}>
               <CardContent className="flex items-center gap-4 p-4">

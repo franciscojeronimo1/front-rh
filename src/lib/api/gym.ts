@@ -128,6 +128,22 @@ export interface GymDashboardFinance {
   monthly: GymMonthlyPoint[]
 }
 
+export interface GymFinanceMonthSummary {
+  month: string
+  label: string
+  revenue: number
+  paymentsPaid: number
+  openAmount: number
+  openCount: number
+  overdueAmount: number
+  overdueCount: number
+}
+
+export function getGymFinanceSummary(month: string) {
+  const sp = new URLSearchParams({ month })
+  return json<{ summary: GymFinanceMonthSummary }>(authenticatedFetch(`/gym/finance/summary?${sp}`))
+}
+
 export interface GymCheckIn {
   id: string
   memberId: string | null

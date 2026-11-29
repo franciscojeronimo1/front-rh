@@ -8,15 +8,12 @@ import {
   AlertTriangle,
   CalendarClock,
   CheckCircle2,
-  CircleDollarSign,
-  Clock,
   Footprints,
   Loader2,
   MessageCircle,
   RefreshCw,
   Settings2,
   UserX,
-  Wallet,
 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -35,9 +32,8 @@ import { AcademiaDashboardAlertBanner } from "@/components/academia/dashboard-al
 import { AcademiaDashboardSkeleton } from "@/components/academia/academia-dashboard-skeleton"
 import { NotificationItem } from "@/components/academia/notification-item"
 import { NOTIFICATIONS_CHANGED_EVENT } from "@/components/academia/notification-bell"
-import { DebtorsCard, MonthlyChartCard } from "@/components/academia/owner-dashboard"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
-import { formatDateBR, formatMoney, formatRelative, lastCheckInLabel, whatsappLink } from "@/lib/academia/format"
+import { formatDateBR, formatRelative, lastCheckInLabel, whatsappLink } from "@/lib/academia/format"
 
 const WEEKDAY = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 
@@ -113,10 +109,9 @@ export default function AcademiaPainelPage() {
 
   if (!data) return null
   const t = data.totals
-  const f = data.finance
   const maxDay = Math.max(1, ...data.checkInsByDay.map((d) => d.count))
   const todayYmd = new Date().toLocaleDateString("en-CA")
-  const subtitleExtra = isAdmin && f ? "Visão geral · alunos e financeiro" : "Visão geral da operação"
+  const subtitleExtra = "Visão geral da operação"
 
   return (
     <div className={academiaDashboardLayout.page}>
@@ -136,7 +131,7 @@ export default function AcademiaPainelPage() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {t.plansExpiringSoon > 0 && (
                 <AcademiaDashboardAlertBanner
-                  href="/academia/alunos?status=PLAN_EXPIRING"
+                  href="/academia/renovacoes"
                   icon={CalendarClock}
                   accent="info"
                 >
@@ -145,13 +140,17 @@ export default function AcademiaPainelPage() {
                 </AcademiaDashboardAlertBanner>
               )}
               {t.plansExpired > 0 && (
-                <AcademiaDashboardAlertBanner href="/academia/alunos?status=PLAN_EXPIRED" icon={CalendarClock} accent="danger">
+                <AcademiaDashboardAlertBanner href="/academia/renovacoes" icon={CalendarClock} accent="danger">
                   <strong className="font-semibold text-slate-900">{t.plansExpired}</strong> aluno(s) ativo(s) com
                   plano vencido
                 </AcademiaDashboardAlertBanner>
               )}
-              {t.paymentsOverdue > 0 && !f && (
-                <AcademiaDashboardAlertBanner href="/academia/alunos" icon={CalendarClock} accent="warning">
+              {t.paymentsOverdue > 0 && (
+                <AcademiaDashboardAlertBanner
+                  href={isAdmin ? "/academia/financeiro" : "/academia/alunos"}
+                  icon={CalendarClock}
+                  accent="warning"
+                >
                   <strong className="font-semibold text-slate-900">{t.paymentsOverdue}</strong> mensalidade(s)
                   atrasada(s)
                 </AcademiaDashboardAlertBanner>
@@ -199,47 +198,6 @@ export default function AcademiaPainelPage() {
             />
           </div>
         </div>
-
-        {f && (
-          <div>
-            <h2 className={`mb-3 ${academiaDashboardLayout.sectionLabel}`}>Financeiro do mês</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="finance-kpis">
-              <AcademiaDashboardKpiCard
-                label="Receita"
-                value={formatMoney(f.revenueThisMonth)}
-                caption={`${f.paymentsPaidThisMonth} pagamento(s) confirmado(s)`}
-                icon={CircleDollarSign}
-                tone="receita"
-              />
-              <AcademiaDashboardKpiCard
-                label="A receber"
-                value={formatMoney(f.openAmount)}
-                caption={`${f.openCount} mensalidade(s) em aberto`}
-                icon={Wallet}
-                tone="aberto"
-              />
-              <AcademiaDashboardKpiCard
-                label="Em atraso"
-                value={formatMoney(f.overdueAmount)}
-                caption={
-                  f.overdueCount
-                    ? `${f.overdueCount} parcela(s) · ${f.debtorsCount} aluno(s)`
-                    : "Nenhuma parcela vencida"
-                }
-                icon={Clock}
-                tone="atraso"
-                valueClassName={f.overdueAmount > 0 ? "text-red-600" : undefined}
-              />
-            </div>
-          </div>
-        )}
-
-        {f && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <DebtorsCard finance={f} />
-            <MonthlyChartCard finance={f} />
-          </div>
-        )}
 
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className={`${academiaDashboardLayout.card} lg:col-span-3`}>

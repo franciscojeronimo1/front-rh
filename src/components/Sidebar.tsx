@@ -27,8 +27,10 @@ import {
   Gauge,
   UserCheck,
   Bell,
+  CalendarClock,
   Settings2,
   CreditCard,
+  CircleDollarSign,
   DoorOpen,
   ScanLine,
 } from "lucide-react"
@@ -63,6 +65,8 @@ const navItems = [
       { href: "/academia/checkin", label: "Registrar presença", icon: UserCheck },
       { href: "/academia/alunos", label: "Alunos", icon: Users },
       { href: "/academia/planos", label: "Planos", icon: CreditCard },
+      { href: "/academia/financeiro", label: "Financeiro", icon: CircleDollarSign, admin: true },
+      { href: "/academia/renovacoes", label: "Renovações", icon: CalendarClock },
       { href: "/academia/acessos", label: "Acessos do dia", icon: ScanLine },
       { href: "/academia/avisos", label: "Avisos", icon: Bell },
       { href: "/academia/configuracoes/catracas", label: "Catracas", icon: DoorOpen },
@@ -370,16 +374,18 @@ export function Sidebar({ onClose, collapsed = false, onToggleCollapsed }: Sideb
                       Menu
                     </p>
                   )}
-                  {item.children.map((child) => (
-                    <div key={child.href} onClick={onClose}>
-                      <NavLink
-                        href={child.href}
-                        label={child.label}
-                        icon={child.icon}
-                        collapsed={isCollapsed}
-                      />
-                    </div>
-                  ))}
+                  {item.children
+                    .filter((child) => !("admin" in child && child.admin) || isAdmin)
+                    .map((child) => (
+                      <div key={child.href} onClick={onClose}>
+                        <NavLink
+                          href={child.href}
+                          label={child.label}
+                          icon={child.icon}
+                          collapsed={isCollapsed}
+                        />
+                      </div>
+                    ))}
                 </Fragment>
               )
             }

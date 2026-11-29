@@ -7,11 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import type { GymDashboardFinance } from "@/lib/api"
 import { formatDateBR, formatMoney, whatsappLink } from "@/lib/academia/format"
+import { maskFinanceDisplay } from "@/hooks/useHideFinanceValues"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { cn } from "@/lib/utils"
 
 /** Lista curta de inadimplentes (mensalidades vencidas e não pagas), com link para a ficha do aluno. */
-export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
+export function DebtorsCard({ finance, hideValues = false }: { finance: GymDashboardFinance; hideValues?: boolean }) {
   const { debtors, debtorsCount, overdueAmount } = finance
   return (
     <Card className={academiaDashboardLayout.card} data-testid="debtors-card">
@@ -21,7 +22,7 @@ export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
           <CardDescription className="text-slate-500">
             {debtorsCount === 0
               ? "Mensalidades vencidas e não pagas"
-              : `${debtorsCount} aluno${debtorsCount === 1 ? "" : "s"} devendo ${formatMoney(overdueAmount)}`}
+              : `${debtorsCount} aluno${debtorsCount === 1 ? "" : "s"} devendo ${maskFinanceDisplay(formatMoney(overdueAmount), hideValues)}`}
           </CardDescription>
         </div>
       </CardHeader>
@@ -51,7 +52,9 @@ export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
                         {d.payments > 1 ? ` · ${d.payments} mensalidades` : ""}
                       </p>
                     </div>
-                    <span className="shrink-0 text-sm font-semibold text-slate-900">{formatMoney(d.amount)}</span>
+                    <span className="shrink-0 text-sm font-semibold text-slate-900">
+                      {maskFinanceDisplay(formatMoney(d.amount), hideValues)}
+                    </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                   </Link>
                   {wa && (
@@ -85,7 +88,7 @@ export function DebtorsCard({ finance }: { finance: GymDashboardFinance }) {
 type ChartMode = "revenue" | "members"
 
 /** Gráfico de barras simples (sem biblioteca): receita ou entrada/saída de alunos nos últimos meses. */
-export function MonthlyChartCard({ finance }: { finance: GymDashboardFinance }) {
+export function MonthlyChartCard({ finance, hideValues = false }: { finance: GymDashboardFinance; hideValues?: boolean }) {
   const [mode, setMode] = useState<ChartMode>("revenue")
   const points = finance.monthly
   const maxRevenue = Math.max(1, ...points.map((p) => p.revenue))
@@ -131,12 +134,20 @@ export function MonthlyChartCard({ finance }: { finance: GymDashboardFinance }) 
               {mode === "revenue" ? (
                 <>
                   <span className="truncate text-[11px] font-medium text-slate-600">
-                    {p.revenue > 0 ? formatMoney(p.revenue).replace(/,\d{2}$/, "") : "—"}
+                    {p.revenue > 0
+                      ? hideValues
+                        ? "••••"
+                        : formatMoney(p.revenue).replace(/,\d{2}$/, "")
+                      : "—"}
                   </span>
                   <div
                     className="w-full max-w-12 rounded-t-md bg-emerald-500"
                     style={{ height: Math.max(4, (p.revenue / maxRevenue) * BAR_AREA) }}
-                    title={`${p.label}: ${formatMoney(p.revenue)} (${p.paymentsPaid} pagamento(s))`}
+                    title={
+                      hideValues
+                        ? p.label
+                        : `${p.label}: ${formatMoney(p.revenue)} (${p.paymentsPaid} pagamento(s))`
+                    }
                   />
                 </>
               ) : (

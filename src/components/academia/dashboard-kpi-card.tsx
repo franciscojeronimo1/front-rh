@@ -8,6 +8,7 @@ import {
   academiaKpiIconSurface,
   type AcademiaKpiTone,
 } from "@/lib/academia/dashboard-tokens"
+import { InfoTip } from "@/components/ui/info-tip"
 import { cn } from "@/lib/utils"
 
 export type AcademiaDashboardKpiCardProps = {
@@ -19,6 +20,8 @@ export type AcademiaDashboardKpiCardProps = {
   href?: string
   valueClassName?: string
   highlight?: boolean
+  /** Explicação no ícone ao lado do rótulo */
+  help?: React.ReactNode
 }
 
 export function AcademiaDashboardKpiCard({
@@ -30,11 +33,13 @@ export function AcademiaDashboardKpiCard({
   href,
   valueClassName = "text-slate-900",
   highlight,
+  help,
 }: AcademiaDashboardKpiCardProps) {
   const inner = (
     <Card
       className={cn(
-        "h-full overflow-hidden",
+        "h-full",
+        help ? "overflow-visible" : "overflow-hidden",
         academiaDashboardLayout.card,
         href && "cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-lg",
         highlight && "ring-1 ring-primary/20"
@@ -42,7 +47,10 @@ export function AcademiaDashboardKpiCard({
     >
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-2">
-          <p className={academiaDashboardLayout.sectionLabel}>{label}</p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className={academiaDashboardLayout.sectionLabel}>{label}</p>
+            {help ? <InfoTip content={help} className="-mt-0.5" /> : null}
+          </div>
           <div
             className={cn(
               "flex h-10 w-10 items-center justify-center rounded-xl",
