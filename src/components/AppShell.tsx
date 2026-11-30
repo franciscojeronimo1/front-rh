@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { businessType, isGym: gymEnabled } = useBusinessType()
   const organization = useOrganization()
   const mobileBrandTitle = gymEnabled
-    ? organization?.name?.trim() || "Sua academia"
+    ? organization?.name?.trim() || "Academia"
     : "Sistema CGS"
   const [mounted, setMounted] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)

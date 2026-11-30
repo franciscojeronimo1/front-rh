@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   getGymDashboard,
-  markNotificationRead,
   runGymEvaluation,
   type GymDashboard,
 } from "@/lib/api"
@@ -30,7 +29,7 @@ import { AcademiaDashboardKpiCard } from "@/components/academia/dashboard-kpi-ca
 import { AcademiaDashboardQuickActions } from "@/components/academia/dashboard-quick-actions"
 import { AcademiaDashboardAlertBanner } from "@/components/academia/dashboard-alert-banner"
 import { AcademiaDashboardSkeleton } from "@/components/academia/academia-dashboard-skeleton"
-import { NotificationItem } from "@/components/academia/notification-item"
+import { AcademiaDashboardRecentAvisos } from "@/components/academia/dashboard-recent-avisos"
 import { NOTIFICATIONS_CHANGED_EVENT } from "@/components/academia/notification-bell"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { formatDateBR, formatRelative, lastCheckInLabel, whatsappLink } from "@/lib/academia/format"
@@ -111,14 +110,13 @@ export default function AcademiaPainelPage() {
   const t = data.totals
   const maxDay = Math.max(1, ...data.checkInsByDay.map((d) => d.count))
   const todayYmd = new Date().toLocaleDateString("en-CA")
-  const subtitleExtra = "Visão geral da operação"
+ 
 
   return (
     <div className={academiaDashboardLayout.page}>
       <div className={academiaDashboardLayout.container}>
         <AcademiaDashboardHeader
           title="Painel da academia"
-          subtitleExtra={subtitleExtra}
           onRefresh={() => void load(true)}
           isRefreshing={refreshing}
         />
@@ -274,38 +272,11 @@ export default function AcademiaPainelPage() {
               </CardContent>
             </Card>
 
-            <Card className={academiaDashboardLayout.card}>
-              <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
-                <div>
-                  <CardTitle className={academiaDashboardLayout.panelTitle}>Avisos recentes</CardTitle>
-                  <CardDescription className="text-slate-500">
-                    {t.unreadNotifications} não lido(s)
-                  </CardDescription>
-                </div>
-                <Button asChild variant="outline" size="sm" className="rounded-lg border-slate-200">
-                  <Link href="/academia/avisos">Ver todos</Link>
-                </Button>
-              </CardHeader>
-              <CardContent className="space-y-1 px-3">
-                {data.recentNotifications.length === 0 ? (
-                  <p className="px-3 py-6 text-center text-sm text-slate-500">Nenhum aviso registrado.</p>
-                ) : (
-                  data.recentNotifications.map((n) => (
-                    <NotificationItem
-                      key={n.id}
-                      notification={n}
-                      compact
-                      onClick={async () => {
-                        if (n.readAt) return
-                        await markNotificationRead(n.id).catch(() => {})
-                        window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED_EVENT))
-                        void load(true)
-                      }}
-                    />
-                  ))
-                )}
-              </CardContent>
-            </Card>
+            <AcademiaDashboardRecentAvisos
+              notifications={data.recentNotifications}
+              unreadCount={t.unreadNotifications}
+              onChanged={() => void load(true)}
+            />
           </div>
         </div>
 

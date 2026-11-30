@@ -22,6 +22,8 @@ export type AcademiaDashboardKpiCardProps = {
   highlight?: boolean
   /** Explicação no ícone ao lado do rótulo */
   help?: React.ReactNode
+  /** Linha extra (ex.: comparativo com mês anterior) */
+  compare?: { text: string; className?: string }
 }
 
 export function AcademiaDashboardKpiCard({
@@ -34,6 +36,7 @@ export function AcademiaDashboardKpiCard({
   valueClassName = "text-slate-900",
   highlight,
   help,
+  compare,
 }: AcademiaDashboardKpiCardProps) {
   const inner = (
     <Card
@@ -62,6 +65,9 @@ export function AcademiaDashboardKpiCard({
         </div>
         <p className={cn("mt-2 text-2xl font-bold tracking-tight md:text-3xl", valueClassName)}>{value}</p>
         <p className="mt-2 text-xs text-slate-500">{caption}</p>
+        {compare?.text ? (
+          <p className={cn("mt-1 text-xs font-medium", compare.className ?? "text-slate-500")}>{compare.text}</p>
+        ) : null}
       </CardContent>
     </Card>
   )

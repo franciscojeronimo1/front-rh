@@ -21,6 +21,7 @@ import { DebtorsCard, MonthlyChartCard } from "@/components/academia/owner-dashb
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { formatMoney } from "@/lib/academia/format"
 import { maskFinanceDisplay, useHideFinanceValues } from "@/hooks/useHideFinanceValues"
+import { formatMonthCompare, previousMonthYm } from "@/lib/academia/finance-compare"
 
 const currentMonth = () => format(new Date(), "yyyy-MM")
 
@@ -29,6 +30,7 @@ export default function AcademiaFinanceiroPage() {
   const { hidden: hideFinance, toggle: toggleHideFinance } = useHideFinanceValues()
   const [month, setMonth] = useState(currentMonth)
   const [summary, setSummary] = useState<GymFinanceMonthSummary | null>(null)
+  const [prevSummary, setPrevSummary] = useState<GymFinanceMonthSummary | null>(null)
   const [finance, setFinance] = useState<GymDashboardFinance | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
   const [loadingCharts, setLoadingCharts] = useState(true)
@@ -52,11 +54,17 @@ export default function AcademiaFinanceiroPage() {
     try {
       setError("")
       setLoadingSummary(true)
-      const res = await getGymFinanceSummary(month)
+      const prevYm = previousMonthYm(month)
+      const [res, resPrev] = await Promise.all([
+        getGymFinanceSummary(month),
+        prevYm ? getGymFinanceSummary(prevYm).catch(() => null) : Promise.resolve(null),
+      ])
       setSummary(res.summary)
+      setPrevSummary(resPrev?.summary ?? null)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao carregar resumo")
       setSummary(null)
+      setPrevSummary(null)
     } finally {
       setLoadingSummary(false)
     }
@@ -74,6 +82,28 @@ export default function AcademiaFinanceiroPage() {
     void loadCharts()
     void loadSummary()
   }
+
+  const revenueCompare = useMemo(
+    () =>
+      summary && !hideFinance
+        ? formatMonthCompare(summary.revenue, prevSummary?.revenue, true)
+        : null,
+    [summary, prevSummary, hideFinance]
+  )
+  const openCompare = useMemo(
+    () =>
+      summary && !hideFinance
+        ? formatMonthCompare(summary.openAmount, prevSummary?.openAmount, false)
+        : null,
+    [summary, prevSummary, hideFinance]
+  )
+  const overdueCompare = useMemo(
+    () =>
+      summary && !hideFinance
+        ? formatMonthCompare(summary.overdueAmount, prevSummary?.overdueAmount, false)
+        : null,
+    [summary, prevSummary, hideFinance]
+  )
 
   const monthLabel = useMemo(() => {
     if (summary?.label) return summary.label
@@ -178,6 +208,7 @@ export default function AcademiaFinanceiroPage() {
                 icon={CircleDollarSign}
                 tone="receita"
                 help="Soma das mensalidades marcadas como pagas com data de recebimento dentro do mês selecionado."
+                compare={revenueCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
                 label={`A receber · ${monthLabel}`}
@@ -192,6 +223,7 @@ export default function AcademiaFinanceiroPage() {
                 icon={Wallet}
                 tone="aberto"
                 help="Mensalidades em aberto com vencimento no mês escolhido que ainda não passaram da data de hoje. Em meses passados, em geral fica zerado."
+                compare={openCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
                 label={`Em atraso · ${monthLabel}`}
@@ -205,6 +237,7 @@ export default function AcademiaFinanceiroPage() {
                 tone="atraso"
                 valueClassName={summary.overdueAmount > 0 ? "text-red-600" : undefined}
                 help="Mensalidades em aberto que venciam no mês selecionado e já passaram da data de hoje (ainda não pagas)."
+                compare={overdueCompare ?? undefined}
               />
             </div>
           ) : null}
