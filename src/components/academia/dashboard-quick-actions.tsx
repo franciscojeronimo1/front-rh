@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import type { LucideIcon } from "lucide-react"
-import { CalendarClock, CircleDollarSign, CreditCard, UserCheck, Users } from "lucide-react"
+import { CalendarClock, CircleDollarSign, ClipboardList, CreditCard, UserCheck, Users } from "lucide-react"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -22,11 +22,18 @@ type QuickActionItem = {
 
 const ACTIONS: QuickActionItem[] = [
   {
+    href: "/academia/hoje",
+    title: "Ação de hoje",
+    description: "Cobrança, plano e frequência",
+    icon: ClipboardList,
+    tone: "primary",
+  },
+  {
     href: "/academia/checkin",
     title: "Registrar presença",
     description: "Entrada na academia",
     icon: UserCheck,
-    tone: "primary",
+    tone: "emerald",
   },
   {
     href: "/academia/alunos?novo=1",
@@ -66,19 +73,21 @@ export function AcademiaDashboardQuickActions() {
   return (
     <div>
       <h2 className={`mb-3 ${academiaDashboardLayout.sectionLabel}`}>Ações rápidas</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {actions.map(({ href, title, description, icon: Icon, tone }) => (
           <Link key={href} href={href} className="group block">
             <Card className={`h-full ${academiaDashboardLayout.cardInteractive}`}>
-              <CardContent className="flex items-center gap-4 p-4">
-                <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${academiaQuickActionTone[tone].circle}`}
-                >
-                  <Icon className="h-5 w-5" strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-slate-900">{title}</p>
-                  <p className="text-sm text-slate-500">{description}</p>
+              <CardContent className="p-4">
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${academiaQuickActionTone[tone].circle}`}
+                  >
+                    <Icon className="h-5 w-5" strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <p className="font-semibold leading-snug text-slate-900">{title}</p>
+                    <p className="text-sm leading-snug text-slate-500">{description}</p>
+                  </div>
                 </div>
               </CardContent>
             </Card>

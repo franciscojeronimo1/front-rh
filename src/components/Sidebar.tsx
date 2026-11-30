@@ -28,6 +28,7 @@ import {
   UserCheck,
   Bell,
   CalendarClock,
+  ClipboardList,
   Settings2,
   CreditCard,
   CircleDollarSign,
@@ -62,6 +63,7 @@ const navItems = [
     gym: true,
     children: [
       { href: "/academia", label: "Painel", icon: Gauge },
+      { href: "/academia/hoje", label: "Ação de hoje", icon: ClipboardList },
       { href: "/academia/checkin", label: "Registrar presença", icon: UserCheck },
       { href: "/academia/alunos", label: "Alunos", icon: Users },
       { href: "/academia/planos", label: "Planos", icon: CreditCard },

@@ -80,8 +80,8 @@ export function whatsappLink(phone: string | null | undefined, name: string, kin
   const firstName = name.trim().split(/\s+/)[0] ?? name
   const text =
     kind === "plan"
-      ? `Oi ${firstName}! Tudo bem? Passando para lembrar que seu plano da academia está vencendo. Quer renovar? 💪`
-      : `Oi ${firstName}! Sentimos sua falta na academia 💪 Está tudo bem? Bora voltar a treinar essa semana?`
+      ? `Oi ${firstName}! Tudo bem? Passando para lembrar que seu plano da academia está vencendo. Quer renovar?`
+      : `Oi ${firstName}! Sentimos sua falta na academia. Está tudo bem? Bora voltar a treinar essa semana?`
   return whatsappTextLink(phone, text)
 }
 

@@ -150,7 +150,7 @@ export default function RenovacoesPage() {
               type="button"
               onClick={() => setView(value)}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-medium transition-colors sm:text-sm",
+                "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors sm:text-sm",
                 view === value
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-background hover:bg-muted"

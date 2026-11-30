@@ -19,20 +19,27 @@ export function NotificationItem({
   notification,
   compact,
   onClick,
+  interactive,
 }: {
   notification: GymNotification
   compact?: boolean
   onClick?: () => void
+  /** false = só leitura (página de avisos); default = interativo se tiver onClick */
+  interactive?: boolean
 }) {
   const { icon: Icon, className } = ICONS[notification.type] ?? ICONS.MEMBER_AT_RISK
   const unread = !notification.readAt
+  const isInteractive = interactive ?? Boolean(onClick)
+  const Wrapper = isInteractive ? "button" : "div"
   return (
-    <button
-      type="button"
+    <Wrapper
+      type={isInteractive ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "flex w-full items-start gap-3 rounded-lg p-3 text-left transition-colors hover:bg-muted/60",
-        unread && "bg-primary/5"
+        "flex w-full items-start gap-3 text-left",
+        isInteractive && "cursor-pointer rounded-lg p-3 transition-colors hover:bg-muted/60",
+        !isInteractive && "gap-3",
+        isInteractive && unread && "bg-primary/5"
       )}
     >
       <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full", className)}>
@@ -50,6 +57,6 @@ export function NotificationItem({
         </span>
         <span className="mt-1 block text-[11px] text-muted-foreground/80">{formatRelative(notification.createdAt)}</span>
       </span>
-    </button>
+    </Wrapper>
   )
 }

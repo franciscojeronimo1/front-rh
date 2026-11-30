@@ -125,32 +125,24 @@ export default function AcademiaPainelPage() {
 
         <AcademiaDashboardQuickActions />
 
-        {(t.plansExpiringSoon > 0 || t.plansExpired > 0 || (t.paymentsOverdue > 0 && !f)) && (
+        {(t.plansExpiringSoon > 0 || t.plansExpired > 0 || t.paymentsOverdue > 0) && (
           <div>
             <h2 className={`mb-3 ${academiaDashboardLayout.sectionLabel}`}>Requer atenção</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {t.plansExpiringSoon > 0 && (
-                <AcademiaDashboardAlertBanner
-                  href="/academia/renovacoes"
-                  icon={CalendarClock}
-                  accent="info"
-                >
+                <AcademiaDashboardAlertBanner href="/academia/hoje" icon={CalendarClock} accent="info">
                   <strong className="font-semibold text-slate-900">{t.plansExpiringSoon}</strong> plano(s) vencendo
                   nos próximos dias
                 </AcademiaDashboardAlertBanner>
               )}
               {t.plansExpired > 0 && (
-                <AcademiaDashboardAlertBanner href="/academia/renovacoes" icon={CalendarClock} accent="danger">
+                <AcademiaDashboardAlertBanner href="/academia/hoje" icon={CalendarClock} accent="danger">
                   <strong className="font-semibold text-slate-900">{t.plansExpired}</strong> aluno(s) ativo(s) com
                   plano vencido
                 </AcademiaDashboardAlertBanner>
               )}
               {t.paymentsOverdue > 0 && (
-                <AcademiaDashboardAlertBanner
-                  href={isAdmin ? "/academia/financeiro" : "/academia/alunos"}
-                  icon={CalendarClock}
-                  accent="warning"
-                >
+                <AcademiaDashboardAlertBanner href="/academia/hoje" icon={CalendarClock} accent="warning">
                   <strong className="font-semibold text-slate-900">{t.paymentsOverdue}</strong> mensalidade(s)
                   atrasada(s)
                 </AcademiaDashboardAlertBanner>

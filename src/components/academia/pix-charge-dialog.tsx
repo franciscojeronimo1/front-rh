@@ -35,7 +35,7 @@ export function pixWhatsappMessage(name: string, charge: GymPixCharge) {
   const exp = charge.pix?.expiresAt ? ` (válido até ${formatDateBR(charge.pix.expiresAt)} às ${formatTimeBR(charge.pix.expiresAt)})` : ""
   return (
     `Oi ${firstName}! Segue o Pix da sua mensalidade da academia: ${formatMoney(charge.amount)}, vencimento ${formatDateBR(charge.dueDate)}.\n\n` +
-    `É só copiar o código abaixo e colar no app do banco, em Pix > Copia e Cola${exp}:\n\n${charge.pix?.qrCode ?? ""}\n\nObrigado! 💪`
+    `É só copiar o código abaixo e colar no app do banco, em Pix > Copia e Cola${exp}:\n\n${charge.pix?.qrCode ?? ""}\n\nObrigado!`
   )
 }
 

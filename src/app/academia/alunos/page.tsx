@@ -198,7 +198,7 @@ function AlunosContent() {
     try {
       const res = await createCheckIn(m.id)
       replaceMember(res.member)
-      toast.success(res.alreadyCheckedIn ? `${m.name} já tinha presença há pouco` : `Presença de ${m.name} registrada ✅`)
+      toast.success(res.alreadyCheckedIn ? `${m.name} já tinha presença há pouco` : `Presença de ${m.name} registrada`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao registrar presença")
     }
@@ -290,7 +290,7 @@ function AlunosContent() {
                 type="button"
                 onClick={() => setUrl({ status: f.value, page: 1 })}
                 className={cn(
-                  "whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
+                  "cursor-pointer whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
                   status === f.value
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background text-foreground hover:bg-muted"

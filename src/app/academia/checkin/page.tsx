@@ -179,7 +179,7 @@ export default function CheckInPage() {
                   type="button"
                   onClick={() => changeStatus(f.value)}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors sm:text-sm",
+                    "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors sm:text-sm",
                     status === f.value
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background hover:bg-muted"
@@ -348,7 +348,7 @@ export default function CheckInPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 shrink-0 text-muted-foreground"
+                          className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-muted hover:text-foreground"
                           title="Desfazer (registrado por engano)"
                           onClick={() => undo(c)}
                         >

@@ -194,6 +194,15 @@
   body {
     @apply bg-background text-foreground;
   }
+  a[href]:not([aria-disabled="true"]) {
+    @apply cursor-pointer;
+  }
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+  [role="button"]:not([aria-disabled="true"]) {
+    @apply cursor-pointer;
+  }
 }
 
 /* Landing /sobre-nos: desliga enter animations quando o usuário prefere menos movimento */

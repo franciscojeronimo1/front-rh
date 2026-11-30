@@ -268,6 +268,54 @@ export function getGymDashboard() {
   return json<GymDashboard>(authenticatedFetchWithRetry("/gym/dashboard", {}, 45000))
 }
 
+export type TodayActionKind =
+  | "PAYMENT_OVERDUE"
+  | "PLAN_EXPIRED"
+  | "PLAN_EXPIRING"
+  | "AT_RISK"
+  | "ACCESS_DENIED"
+
+export interface GymTodayAction {
+  id: string
+  kind: TodayActionKind
+  urgency: number
+  title: string
+  detail: string
+  memberId: string | null
+  member: GymMember | null
+  paymentId: string | null
+  accessEventId: string | null
+  occurredAt: string | null
+}
+
+export interface GymTodayActionsResponse {
+  date: string
+  pixEnabled: boolean
+  stats: {
+    total: number
+    truncated: boolean
+    urgent: number
+    checkInsToday: number
+    paymentsPaidToday: number
+    revenueToday: number
+    deniedToday: number
+  }
+  items: GymTodayAction[]
+}
+
+export function getGymTodayActions() {
+  return json<GymTodayActionsResponse>(authenticatedFetchWithRetry("/gym/actions/today"))
+}
+
+export function dismissGymTodayAction(actionKey: string) {
+  return json<{ message: string }>(
+    authenticatedFetch("/gym/actions/today/dismiss", {
+      method: "POST",
+      body: JSON.stringify({ actionKey }),
+    })
+  )
+}
+
 export function getGymMembers(params: {
   status?: MemberFilter
   search?: string
@@ -337,15 +385,24 @@ export function deleteCheckIn(id: string) {
   return json<{ message: string }>(authenticatedFetch(`/gym/checkins/${id}`, { method: "DELETE" }))
 }
 
-export function getGymNotifications(params: { unreadOnly?: boolean; page?: number; limit?: number } = {}) {
+export const GYM_NOTIFICATION_HISTORY_DAYS = 90
+
+export function getGymNotifications(
+  params: { unreadOnly?: boolean; readOnly?: boolean; days?: number; page?: number; limit?: number } = {}
+) {
   const sp = new URLSearchParams()
   if (params.unreadOnly) sp.set("unreadOnly", "true")
+  if (params.readOnly) sp.set("readOnly", "true")
+  if (params.days != null) sp.set("days", String(params.days))
   if (params.page) sp.set("page", String(params.page))
   if (params.limit) sp.set("limit", String(params.limit))
   const qs = sp.toString()
-  return json<{ notifications: GymNotification[]; unreadCount: number; pagination: PaginationInfo }>(
-    authenticatedFetch(`/gym/notifications${qs ? `?${qs}` : ""}`)
-  )
+  return json<{
+    notifications: GymNotification[]
+    unreadCount: number
+    historyDays: number | null
+    pagination: PaginationInfo
+  }>(authenticatedFetch(`/gym/notifications${qs ? `?${qs}` : ""}`))
 }
 
 export function getUnreadNotificationsCount() {
