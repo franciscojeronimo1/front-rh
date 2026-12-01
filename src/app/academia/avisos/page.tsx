@@ -90,7 +90,8 @@ export default function AvisosPage() {
     if (!id) return
     setActingId(n.id)
     try {
-      setRenewMember(await getGymMember(id))
+      const { member } = await getGymMember(id)
+      setRenewMember(member)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Erro ao abrir renovação")
     } finally {
