@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { format } from "date-fns"
-import { CircleDollarSign, Clock, Eye, EyeOff, Loader2, RefreshCw, Wallet } from "lucide-react"
+import { CircleDollarSign, Clock, Eye, EyeOff, Loader2, RefreshCw, TrendingDown, TrendingUp, Wallet } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +18,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { AcademiaDashboardKpiCard } from "@/components/academia/dashboard-kpi-card"
 import { DebtorsCard, MonthlyChartCard } from "@/components/academia/owner-dashboard"
+import { FinanceExpensesCard } from "@/components/academia/finance-expenses-card"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { formatMoney } from "@/lib/academia/format"
 import { maskFinanceDisplay, useHideFinanceValues } from "@/hooks/useHideFinanceValues"
@@ -104,6 +105,20 @@ export default function AcademiaFinanceiroPage() {
         : null,
     [summary, prevSummary, hideFinance]
   )
+  const expensesCompare = useMemo(
+    () =>
+      summary && !hideFinance
+        ? formatMonthCompare(summary.expensesTotal, prevSummary?.expensesTotal, false)
+        : null,
+    [summary, prevSummary, hideFinance]
+  )
+  const netCompare = useMemo(
+    () =>
+      summary && !hideFinance
+        ? formatMonthCompare(summary.netBalance, prevSummary?.netBalance, true)
+        : null,
+    [summary, prevSummary, hideFinance]
+  )
 
   const monthLabel = useMemo(() => {
     if (summary?.label) return summary.label
@@ -139,8 +154,8 @@ export default function AcademiaFinanceiroPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <AcademiaPageHeader
             title="Financeiro"
-            subtitle="Resumo por mês e histórico da academia."
-            help="Os três cards de cima mudam com o mês de referência. A lista de inadimplentes e o gráfico dos últimos 6 meses mostram a situação atual, sem filtro de mês."
+            subtitle="Receita de alunos, despesas da operação e resultado do mês."
+            help="Receita: mensalidades pagas no mês. Despesas: o que você lançou neste mês (incluindo fixas). Resultado: receita menos despesas."
           />
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button
@@ -200,7 +215,7 @@ export default function AcademiaFinanceiroPage() {
           {loadingSummary && !summary ? (
             <p className="text-sm text-muted-foreground">Carregando…</p>
           ) : summary ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="finance-kpis">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5" data-testid="finance-kpis">
               <AcademiaDashboardKpiCard
                 label={`Receita · ${monthLabel}`}
                 value={maskFinanceDisplay(formatMoney(summary.revenue), hideFinance)}
@@ -209,6 +224,29 @@ export default function AcademiaFinanceiroPage() {
                 tone="receita"
                 help="Soma das mensalidades marcadas como pagas com data de recebimento dentro do mês selecionado."
                 compare={revenueCompare ?? undefined}
+              />
+              <AcademiaDashboardKpiCard
+                label={`Despesas · ${monthLabel}`}
+                value={maskFinanceDisplay(formatMoney(summary.expensesTotal), hideFinance)}
+                caption={
+                  summary.expenseCount
+                    ? `${summary.expenseCount} lançamento(s) de custo`
+                    : "Nenhuma despesa lançada"
+                }
+                icon={TrendingDown}
+                tone="despesas"
+                help="Soma das despesas que você registrou com data de pagamento dentro do mês selecionado."
+                compare={expensesCompare ?? undefined}
+              />
+              <AcademiaDashboardKpiCard
+                label={`Resultado · ${monthLabel}`}
+                value={maskFinanceDisplay(formatMoney(summary.netBalance), hideFinance)}
+                caption="Receita de mensalidades menos despesas do mês"
+                icon={TrendingUp}
+                tone="resultado"
+                valueClassName={summary.netBalance >= 0 ? "text-emerald-700" : "text-red-600"}
+                help="Indicador de caixa operacional do mês — não inclui o que ainda está a receber ou em atraso."
+                compare={netCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
                 label={`A receber · ${monthLabel}`}
@@ -241,6 +279,8 @@ export default function AcademiaFinanceiroPage() {
               />
             </div>
           ) : null}
+
+          <FinanceExpensesCard month={month} hideValues={hideFinance} onMutate={() => void loadSummary()} />
         </div>
 
         {loadingCharts && !finance ? (

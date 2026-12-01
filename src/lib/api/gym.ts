@@ -29,11 +29,34 @@ export interface GymSettings {
   notifyAtRisk: boolean
   accessPassbackMinutes: number
   accessBlockOnOverdue: boolean
+  telegramConnected?: boolean
+  telegramChatId?: string | null
+  telegramDigestEnabled?: boolean
+  telegramDigestHour?: number
+  telegramAlertPixPaid?: boolean
+  telegramAlertAccessDenied?: boolean
+  telegramAlertPlanExpiring?: boolean
+  telegramAlertAtRisk?: boolean
+  telegramAlertExpense?: boolean
+  telegramLastDigestOn?: string | null
   lastEvaluatedAt: string | null
 }
 
+export type TelegramBotStatus = {
+  configured: boolean
+  botUsername: string | null
+}
+
+export type TelegramLinkResponse = {
+  code: string
+  expiresAt: string
+  botUsername: string
+  deepLink: string
+  instructions: string[]
+}
+
 export type UpdateGymSettingsRequest = Partial<
-  Omit<GymSettings, "id" | "organizationId" | "lastEvaluatedAt">
+  Omit<GymSettings, "id" | "organizationId" | "lastEvaluatedAt" | "telegramConnected" | "telegramChatId" | "telegramLastDigestOn">
 >
 
 export interface GymMember {
@@ -128,6 +151,39 @@ export interface GymDashboardFinance {
   monthly: GymMonthlyPoint[]
 }
 
+export type GymExpenseCategory =
+  | "RENT"
+  | "PAYROLL"
+  | "UTILITIES"
+  | "EQUIPMENT"
+  | "MAINTENANCE"
+  | "SUPPLIES"
+  | "MARKETING"
+  | "TAXES"
+  | "OTHER"
+
+export interface GymExpense {
+  id: string
+  amount: number
+  description: string
+  category: GymExpenseCategory
+  paidOn: string
+  recurringExpenseId: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface GymRecurringExpense {
+  id: string
+  amount: number
+  description: string
+  category: GymExpenseCategory
+  dayOfMonth: number
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export interface GymFinanceMonthSummary {
   month: string
   label: string
@@ -137,11 +193,54 @@ export interface GymFinanceMonthSummary {
   openCount: number
   overdueAmount: number
   overdueCount: number
+  expensesTotal: number
+  expenseCount: number
+  netBalance: number
 }
 
 export function getGymFinanceSummary(month: string) {
   const sp = new URLSearchParams({ month })
   return json<{ summary: GymFinanceMonthSummary }>(authenticatedFetch(`/gym/finance/summary?${sp}`))
+}
+
+export function listGymExpenses(month: string) {
+  const sp = new URLSearchParams({ month })
+  return json<{ expenses: GymExpense[] }>(authenticatedFetch(`/gym/finance/expenses?${sp}`))
+}
+
+export function createGymExpense(data: {
+  amount: number
+  description: string
+  category?: GymExpenseCategory
+  paidOn: string
+  recurring?: boolean
+}) {
+  return json<{ message: string; expense: GymExpense }>(
+    authenticatedFetch("/gym/finance/expenses", { method: "POST", body: JSON.stringify(data) })
+  )
+}
+
+export function listGymRecurringExpenses() {
+  return json<{ recurring: GymRecurringExpense[] }>(authenticatedFetch("/gym/finance/recurring-expenses"))
+}
+
+export function stopGymRecurringExpense(id: string) {
+  return json<{ message: string }>(
+    authenticatedFetch(`/gym/finance/recurring-expenses/${id}/stop`, { method: "POST" })
+  )
+}
+
+export function updateGymExpense(
+  id: string,
+  data: Partial<{ amount: number; description: string; category: GymExpenseCategory; paidOn: string }>
+) {
+  return json<{ message: string; expense: GymExpense }>(
+    authenticatedFetch(`/gym/finance/expenses/${id}`, { method: "PATCH", body: JSON.stringify(data) })
+  )
+}
+
+export function deleteGymExpense(id: string) {
+  return json<{ message: string }>(authenticatedFetch(`/gym/finance/expenses/${id}`, { method: "DELETE" }))
 }
 
 export interface GymCheckIn {
@@ -249,13 +348,23 @@ async function json<T>(promise: Promise<Response>): Promise<T> {
 }
 
 export function getGymSettings() {
-  return json<{ settings: GymSettings }>(authenticatedFetchWithRetry("/gym/settings"))
+  return json<{ settings: GymSettings; telegram: TelegramBotStatus }>(
+    authenticatedFetchWithRetry("/gym/settings")
+  )
 }
 
 export function updateGymSettings(data: UpdateGymSettingsRequest) {
   return json<{ message: string; settings: GymSettings }>(
     authenticatedFetch("/gym/settings", { method: "PUT", body: JSON.stringify(data) })
   )
+}
+
+export function createTelegramLink() {
+  return json<TelegramLinkResponse>(authenticatedFetch("/gym/telegram/link", { method: "POST" }))
+}
+
+export function unlinkTelegram() {
+  return json<{ unlinked: boolean }>(authenticatedFetch("/gym/telegram/unlink", { method: "POST" }))
 }
 
 export function runGymEvaluation() {

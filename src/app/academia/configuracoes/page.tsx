@@ -13,9 +13,25 @@ import { getGymSettings, updateGymSettings, type GymSettings } from "@/lib/api"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { MercadoPagoCard } from "@/components/academia/mercado-pago-card"
+import { TelegramAlertsCard } from "@/components/academia/telegram-alerts-card"
 import { formatRelative } from "@/lib/academia/format"
 
-type Form = Omit<GymSettings, "id" | "organizationId" | "lastEvaluatedAt">
+type Form = Omit<
+  GymSettings,
+  | "id"
+  | "organizationId"
+  | "lastEvaluatedAt"
+  | "telegramConnected"
+  | "telegramChatId"
+  | "telegramDigestEnabled"
+  | "telegramDigestHour"
+  | "telegramAlertPixPaid"
+  | "telegramAlertAccessDenied"
+  | "telegramAlertPlanExpiring"
+  | "telegramAlertAtRisk"
+  | "telegramAlertExpense"
+  | "telegramLastDigestOn"
+>
 
 function ToggleRow({
   title,
@@ -91,11 +107,19 @@ export default function ConfiguracoesAcademiaPage() {
   useEffect(() => {
     getGymSettings()
       .then(({ settings }) => {
-        const { id: _id, organizationId: _org, lastEvaluatedAt: last, ...rest } = settings
-        void _id
-        void _org
-        setForm(rest)
-        setLastEvaluatedAt(last)
+        setForm({
+          atRiskAfterDays: settings.atRiskAfterDays,
+          inactiveAfterDays: settings.inactiveAfterDays,
+          autoDeactivate: settings.autoDeactivate,
+          autoReactivateOnCheckIn: settings.autoReactivateOnCheckIn,
+          planExpiringNoticeDays: settings.planExpiringNoticeDays,
+          deactivateOnPlanExpired: settings.deactivateOnPlanExpired,
+          planExpiredGraceDays: settings.planExpiredGraceDays,
+          notifyAtRisk: settings.notifyAtRisk,
+          accessPassbackMinutes: settings.accessPassbackMinutes,
+          accessBlockOnOverdue: settings.accessBlockOnOverdue,
+        })
+        setLastEvaluatedAt(settings.lastEvaluatedAt)
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Erro ao carregar configurações"))
   }, [])
@@ -282,6 +306,7 @@ export default function ConfiguracoesAcademiaPage() {
           </CardContent>
         </Card>
 
+        {isAdmin && <TelegramAlertsCard />}
         {isAdmin && <MercadoPagoCard />}
       </div>
     </div>

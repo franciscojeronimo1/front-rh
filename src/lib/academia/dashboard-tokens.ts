@@ -10,6 +10,8 @@ export const academiaKpiIconSurface = {
   aberto: "bg-blue-500/10 text-blue-600",
   atraso: "bg-red-500/10 text-red-600",
   presencas: "bg-primary/10 text-primary",
+  despesas: "bg-orange-500/10 text-orange-700",
+  resultado: "bg-violet-500/10 text-violet-700",
 } as const
 
 export type AcademiaKpiTone = keyof typeof academiaKpiIconSurface
