@@ -2,17 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
-import { Copy, Loader2, Plus, Radio, RefreshCw } from "lucide-react"
+import { Copy, Loader2, Plus, Radio, RefreshCw, Trash2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import {
   createAccessDevice,
+  deleteAccessDevice,
   getAccessDevices,
   rotateAccessDeviceToken,
   type AccessDevice,
@@ -27,6 +29,8 @@ export default function CatracasPage() {
   const [creating, setCreating] = useState(false)
   const [form, setForm] = useState({ name: "Catraca principal", host: "192.168.1.150", port: "3570" })
   const [tokenOnce, setTokenOnce] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<AccessDevice | null>(null)
+  const [deleteBusy, setDeleteBusy] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -138,22 +142,61 @@ export default function CatracasPage() {
                       )}
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    className="rounded-xl"
-                    onClick={async () => {
-                      const res = await rotateAccessDeviceToken(d.id)
-                      setTokenOnce(res.agentToken)
-                    }}
-                  >
-                    <RefreshCw className="mr-2 h-4 w-4" /> Novo token
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      className="rounded-xl"
+                      onClick={async () => {
+                        const res = await rotateAccessDeviceToken(d.id)
+                        setTokenOnce(res.agentToken)
+                      }}
+                    >
+                      <RefreshCw className="mr-2 h-4 w-4" /> Novo token
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="rounded-xl text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      aria-label={`Excluir ${d.name}`}
+                      onClick={() => setDeleting(d)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             ))}
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!deleting}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title="Excluir equipamento?"
+        description={
+          deleting
+            ? `A catraca "${deleting.name}" será removida e o token dela deixará de funcionar.`
+            : undefined
+        }
+        confirmLabel="Excluir"
+        destructive
+        loading={deleteBusy}
+        onConfirm={async () => {
+          if (!deleting) return
+          setDeleteBusy(true)
+          try {
+            await deleteAccessDevice(deleting.id)
+            toast.success("Equipamento excluído")
+            setDeleting(null)
+            await load()
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Erro ao excluir")
+          } finally {
+            setDeleteBusy(false)
+          }
+        }}
+      />
 
       <Dialog open={!!tokenOnce} onOpenChange={(o) => !o && setTokenOnce(null)}>
         <DialogContent>

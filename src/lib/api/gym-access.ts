@@ -90,6 +90,12 @@ export function rotateAccessDeviceToken(id: string) {
   )
 }
 
+export function deleteAccessDevice(id: string) {
+  return json<{ message: string }>(
+    authenticatedFetch(`/gym/access/devices/${id}`, { method: "DELETE" })
+  )
+}
+
 export function getMemberCredentials(memberId: string) {
   return json<{
     credentials: MemberCredentialRow[]
