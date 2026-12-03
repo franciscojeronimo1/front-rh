@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { login, checkHealth } from "@/lib/api"
 import { homePathFor } from "@/lib/business-type"
 import { setAuthToken } from "@/lib/auth"
+import { SOBRE_NOS_ATIVO } from "@/lib/site-flags"
 import { Lock, Mail, Building2, AlertCircle, Loader2 } from "lucide-react"
 
 function LoginForm() {
@@ -64,12 +65,14 @@ function LoginForm() {
           <p className="text-muted-foreground">
             Gerencie sua empresa de forma profissional
           </p>
-          <Link
-            href="/sobre-nos"
-            className="mt-4 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            Sobre nós
-          </Link>
+          {SOBRE_NOS_ATIVO && (
+            <Link
+              href="/sobre-nos"
+              className="mt-4 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Sobre nós
+            </Link>
+          )}
         </div>
 
         <Card className="shadow-xl border-2">

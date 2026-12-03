@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { notFound } from "next/navigation"
+import { SOBRE_NOS_ATIVO } from "@/lib/site-flags"
 import {
   Building2,
   LayoutDashboard,
@@ -16,6 +18,12 @@ import {
   Sparkles,
   ChevronDown,
   Video,
+  Dumbbell,
+  CreditCard,
+  CalendarClock,
+  CircleDollarSign,
+  QrCode,
+  Bell,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -31,13 +39,53 @@ const HERO_PRESENTATION_VIDEO_SRC = "/videos/sistema-cgs-gestao-centralizada-720
 export const metadata: Metadata = {
   title: "Sobre nós | Sistema CGS",
   description:
-    "Conheça o Sistema CGS: gestão empresarial com dashboard, ponto, colaboradores, estoque e administração. Assista à apresentação em vídeo e agende um teste gratuito de 30 dias.",
+    "Conheça o Sistema CGS: gestão empresarial com RH, estoque, administração e módulo de academia (alunos, mensalidades, Pix e financeiro). Assista à apresentação em vídeo e agende um teste gratuito de 30 dias.",
 }
 
 const trustChips = [
   { icon: Gift, label: "30 dias grátis" },
   { icon: Users, label: "RH + estoque" },
+  { icon: Dumbbell, label: "Módulo academia" },
   { icon: Headphones, label: "Suporte no WhatsApp" },
+] as const
+
+const gymFeatures = [
+  {
+    icon: Users,
+    title: "Alunos e matrículas",
+    description:
+      "Cadastro completo de alunos, com ficha, histórico de pagamentos e de presença em um só lugar.",
+  },
+  {
+    icon: CreditCard,
+    title: "Planos e mensalidades",
+    description:
+      "Monte seus planos, acompanhe quem está em dia, com mensalidade vencendo ou em atraso.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Renovações",
+    description:
+      "Veja quem está perto de renovar e entre em contato no momento certo, sem perder aluno.",
+  },
+  {
+    icon: QrCode,
+    title: "Cobrança por Pix",
+    description:
+      "Gere o QR Code ou o copia e cola da mensalidade. Quando o aluno paga, a baixa é feita sozinha e o dinheiro cai direto na conta da academia.",
+  },
+  {
+    icon: CircleDollarSign,
+    title: "Financeiro",
+    description:
+      "Receitas das mensalidades e despesas recorrentes lado a lado, para você saber o resultado do mês.",
+  },
+  {
+    icon: Bell,
+    title: "Avisos no Telegram",
+    description:
+      "Resumo diário da academia e alertas de Pix recebido, plano vencendo, alunos em risco e acesso negado.",
+  },
 ] as const
 
 const features = [
@@ -219,6 +267,14 @@ const faqItems = [
     a: "Alguns recursos avançados (como extensões do controle de ponto) ficam marcados como Premium no aplicativo. Durante o teste você pode avaliar essas funções; depois, o plano define o que permanece liberado.",
   },
   {
+    q: "A academia tem sistema separado?",
+    a: "Não. O módulo de academia fica no mesmo acesso do Sistema CGS, ao lado de RH, estoque e administração.",
+  },
+  {
+    q: "Como funciona a cobrança por Pix?",
+    a: "Cada academia conecta a própria conta do Mercado Pago no sistema. O Pix da mensalidade cai direto nessa conta e a baixa é feita automaticamente quando o aluno paga.",
+  },
+  {
     q: "Preciso instalar algo na empresa?",
     a: "O Sistema CGS roda no navegador. Basta acessar pelo link, fazer login e usar — ideal para equipes em escritório ou híbridas.",
   },
@@ -229,6 +285,8 @@ const faqItems = [
 ] as const
 
 export default function SobreNosPage() {
+  if (!SOBRE_NOS_ATIVO) notFound()
+
   return (
     <div className="landing-sobre-nos min-h-screen bg-background">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-md">
@@ -290,8 +348,9 @@ export default function SobreNosPage() {
                     "animate-in fade-in slide-in-from-bottom-3 duration-600 fill-mode-both delay-100"
                   )}
                 >
-                  O Sistema CGS reúne ferramentas de RH, estoque e administração em uma experiência moderna,
-                  para você ganhar previsibilidade, reduzir retrabalho e acompanhar a operação com clareza.
+                  O Sistema CGS reúne ferramentas de RH, estoque, administração e gestão de academia em uma
+                  experiência moderna, para você ganhar previsibilidade, reduzir retrabalho e acompanhar a
+                  operação com clareza.
                 </p>
                 <div
                   className={cn(
@@ -437,6 +496,40 @@ export default function SobreNosPage() {
                 )
               })}
             </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-16 md:py-20" id="academia">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+              <Dumbbell className="h-3.5 w-3.5" aria-hidden />
+              Módulo academia
+            </span>
+            <h2 className="mt-4 text-2xl font-bold text-foreground md:text-3xl">
+              Sua academia com a mesma gestão do restante da empresa
+            </h2>
+            <p className="mt-4 text-muted-foreground">
+              Alunos, mensalidades, cobrança por Pix e financeiro no mesmo login do Sistema CGS. Você acompanha
+              a academia sem depender de planilhas.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+            {gymFeatures.map(({ icon: Icon, title, description }) => (
+              <Card
+                key={title}
+                className="group border-2 border-border/80 bg-card/90 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-lg dark:bg-card/80"
+              >
+                <CardHeader className="pb-2">
+                  <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <CardTitle className="text-lg">{title}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <CardDescription className="text-base leading-relaxed">{description}</CardDescription>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </section>
 
