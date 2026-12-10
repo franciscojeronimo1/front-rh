@@ -5,7 +5,6 @@ import { toast } from "sonner"
 import { CheckCircle2, ExternalLink, Loader2, Unlink } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ActiveToggle } from "@/components/ui/active-toggle"
@@ -23,7 +22,6 @@ import {
 type AlertFlags = Pick<
   GymSettings,
   | "telegramDigestEnabled"
-  | "telegramDigestHour"
   | "telegramAlertPixPaid"
   | "telegramAlertAccessDenied"
   | "telegramAlertPlanExpiring"
@@ -33,7 +31,6 @@ type AlertFlags = Pick<
 
 const DEFAULT_FLAGS: Required<AlertFlags> = {
   telegramDigestEnabled: true,
-  telegramDigestHour: 8,
   telegramAlertPixPaid: true,
   telegramAlertAccessDenied: true,
   telegramAlertPlanExpiring: true,
@@ -85,7 +82,6 @@ export function TelegramAlertsCard() {
       setConnected(!!settings.telegramConnected)
       setFlags({
         telegramDigestEnabled: settings.telegramDigestEnabled ?? true,
-        telegramDigestHour: settings.telegramDigestHour ?? 8,
         telegramAlertPixPaid: settings.telegramAlertPixPaid ?? true,
         telegramAlertAccessDenied: settings.telegramAlertAccessDenied ?? true,
         telegramAlertPlanExpiring: settings.telegramAlertPlanExpiring ?? true,
@@ -238,28 +234,10 @@ export function TelegramAlertsCard() {
         <div className="divide-y">
           <ToggleRow
             title="Resumo diário"
-            description="Uma mensagem por dia com pagamentos, check-ins, negadas e pendências."
+            description="Uma mensagem por dia ~23h (Brasília) com pagamentos, check-ins, negadas e pendências."
             checked={flags.telegramDigestEnabled}
             onChange={(v) => setFlag("telegramDigestEnabled", v)}
           />
-          <div className="flex items-center justify-between gap-4 py-3">
-            <div>
-              <p className="text-sm font-medium">Horário do resumo</p>
-              <p className="text-xs text-muted-foreground">Horário de Brasília (0–23).</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Input
-                type="number"
-                min={0}
-                max={23}
-                value={flags.telegramDigestHour}
-                onChange={(e) => setFlag("telegramDigestHour", Math.min(23, Math.max(0, parseInt(e.target.value, 10) || 0)))}
-                className="w-20 text-center"
-                disabled={!flags.telegramDigestEnabled}
-              />
-              <span className="text-sm text-muted-foreground">h</span>
-            </div>
-          </div>
           <ToggleRow
             title="Pix recebido"
             description="Avisa na hora quando uma mensalidade cair via Pix."

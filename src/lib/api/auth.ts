@@ -49,3 +49,31 @@ export async function checkHealth(): Promise<void> {
     clearTimeout(timeoutId)
   }
 }
+
+/** Pede o e-mail de recuperação. A resposta é sempre genérica (não revela se o e-mail existe). */
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.message || "Não foi possível processar o pedido. Tente novamente.")
+  }
+  return data
+}
+
+/** Troca a senha usando o token recebido por e-mail. */
+export async function resetPassword(token: string, password: string): Promise<{ message: string }> {
+  const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, password }),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(data.message || "Não foi possível redefinir a senha.")
+  }
+  return data
+}

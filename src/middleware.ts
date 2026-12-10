@@ -15,7 +15,7 @@ const PROTECTED_PATHS = [
 ]
 
 /** Rotas públicas (login, etc.). */
-const PUBLIC_PATHS = ["/login", "/sobre-nos"]
+const PUBLIC_PATHS = ["/login", "/sobre-nos", "/esqueci-senha", "/redefinir-senha"]
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
