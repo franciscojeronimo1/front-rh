@@ -1,37 +1,66 @@
-"use client"
+"use client";
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "academia-finance-values-hidden"
+const STORAGE_KEY = "academia-finance-values-hidden";
+const listeners = new Set<() => void>();
 
-/** Valores financeiros ocultos por padrão (olho fechado). Preferência persiste no navegador. */
+/** null = ainda não leu o navegador. Depois disso, o valor em memória manda na sessão. */
+let cachedHidden: boolean | null = null;
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function readStoredHidden(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function getSnapshot(): boolean {
+  if (cachedHidden === null) cachedHidden = readStoredHidden();
+  return cachedHidden;
+}
+
+function getServerSnapshot(): boolean {
+  return false;
+}
+
+function subscribe(onStoreChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    cachedHidden = readStoredHidden();
+    onStoreChange();
+  };
+  listeners.add(onStoreChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(onStoreChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+/** Valores financeiros visíveis por padrão. Preferência de ocultar persiste no navegador. */
 export function useHideFinanceValues() {
-  const [hidden, setHidden] = useState(true)
+  const hidden = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  useEffect(() => {
+  const toggle = useCallback(() => {
+    const next = !getSnapshot();
+    cachedHidden = next;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw === "0") setHidden(false)
+      localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
     } catch {
       /* privado / indisponível */
     }
-  }, [])
+    emit();
+  }, []);
 
-  const toggle = useCallback(() => {
-    setHidden((prev) => {
-      const next = !prev
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? "1" : "0")
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
-  }, [])
-
-  return { hidden, toggle }
+  return { hidden, toggle };
 }
 
 export function maskFinanceDisplay(formatted: string, hidden: boolean): string {
-  return hidden ? "••••" : formatted
+  return hidden ? "••••" : formatted;
 }
