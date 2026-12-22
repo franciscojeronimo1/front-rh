@@ -51,6 +51,7 @@ import { MemberFormDialog } from "@/components/academia/member-form-dialog"
 import { MembershipDialog } from "@/components/academia/membership-dialog"
 import { PixChargeDialog } from "@/components/academia/pix-charge-dialog"
 import { MemberAccessPanel } from "@/components/academia/member-access-panel"
+import { MemberWorkoutPanel } from "@/components/academia/member-workout-panel"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import {
   ACCESS_METHOD_LABEL,
@@ -100,7 +101,7 @@ export default function AlunoDetalhePage() {
   const [error, setError] = useState("")
   const [editOpen, setEditOpen] = useState(false)
   const [planOpen, setPlanOpen] = useState(false)
-  const [tab, setTab] = useState<"geral" | "acesso">("geral")
+  const [tab, setTab] = useState<"geral" | "acesso" | "treinos">("geral")
 
   const load = useCallback(async () => {
     try {
@@ -262,10 +263,19 @@ export default function AlunoDetalhePage() {
           >
             Acesso / catraca
           </button>
+          <button
+            type="button"
+            className={tab === "treinos" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "px-3 py-2 text-sm text-muted-foreground"}
+            onClick={() => setTab("treinos")}
+          >
+            Treinos da semana
+          </button>
         </div>
 
         {tab === "acesso" ? (
           <MemberAccessPanel memberId={member.id} initialAccessCode={member.accessCode} />
+        ) : tab === "treinos" ? (
+          <MemberWorkoutPanel memberId={member.id} />
         ) : (
         <div className="grid gap-5 lg:grid-cols-3">
           <Card className="rounded-2xl shadow-sm">

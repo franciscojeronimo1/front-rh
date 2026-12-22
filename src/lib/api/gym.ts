@@ -736,3 +736,69 @@ export function startMercadoPagoConnect() {
 export function disconnectMercadoPago() {
   return json<{ message: string }>(authenticatedFetch("/gym/mercadopago/disconnect", { method: "POST" }))
 }
+
+export interface GymWorkoutExercise {
+  id: string
+  name: string
+  sets: string
+  reps: string
+  notes: string | null
+  sortOrder: number
+}
+
+export interface GymWorkoutPlan {
+  id: string
+  memberId: string
+  dayOfWeek: number
+  name: string
+  exercises: GymWorkoutExercise[]
+}
+
+export interface GymWorkoutExerciseInput {
+  name: string
+  sets: string
+  reps: string
+  notes?: string | null
+}
+
+export function listMemberWorkouts(memberId: string) {
+  return json<{ workouts: GymWorkoutPlan[] }>(authenticatedFetch(`/gym/members/${memberId}/workouts`))
+}
+
+export function createMemberWorkout(
+  memberId: string,
+  data: { dayOfWeek: number; name: string; exercises?: GymWorkoutExerciseInput[] }
+) {
+  return json<{ message: string; workout: GymWorkoutPlan }>(
+    authenticatedFetch(`/gym/members/${memberId}/workouts`, { method: "POST", body: JSON.stringify(data) })
+  )
+}
+
+export function updateMemberWorkout(
+  workoutId: string,
+  data: { dayOfWeek?: number; name?: string; exercises?: GymWorkoutExerciseInput[] }
+) {
+  return json<{ message: string; workout: GymWorkoutPlan }>(
+    authenticatedFetch(`/gym/workouts/${workoutId}`, { method: "PATCH", body: JSON.stringify(data) })
+  )
+}
+
+export function deleteMemberWorkout(workoutId: string) {
+  return json<{ message: string }>(authenticatedFetch(`/gym/workouts/${workoutId}`, { method: "DELETE" }))
+}
+
+export interface WorkoutWhatsappHandoff {
+  fileName: string
+  pdfBase64: string
+  phone: string | null
+  message: string
+  whatsappUrl: string
+  delivery: "manual-attach"
+}
+
+/** Gera o PDF da semana e devolve o link do WhatsApp. O arquivo ainda precisa ser anexado na conversa. */
+export function sendMemberWorkoutWhatsapp(memberId: string) {
+  return json<WorkoutWhatsappHandoff>(
+    authenticatedFetch(`/gym/members/${memberId}/workouts/whatsapp`, { method: "POST" })
+  )
+}
