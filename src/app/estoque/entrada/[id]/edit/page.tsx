@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { formatDecimalField } from "@/lib/money-input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Form,
@@ -94,7 +95,7 @@ export default function EditarEntradaPage() {
         form.reset({
           productId: entry.productId,
           quantity: entry.quantity.toString(),
-          unitPrice: entry.unitPrice || "",
+          unitPrice: formatDecimalField(entry.unitPrice),
           supplierName: entry.supplierName || "",
           supplierDoc: entry.supplierDoc || "",
           invoiceNumber: entry.invoiceNumber || "",
@@ -123,15 +124,22 @@ export default function EditarEntradaPage() {
     }
   }, [quantity, unitPrice])
 
+  const completePriceFields = () => {
+    const next = formatDecimalField(form.getValues("unitPrice"))
+    if (next) form.setValue("unitPrice", next)
+  }
+
   const onSubmit = async (data: EntryFormValues) => {
     try {
       setIsSubmitting(true)
       setError("")
+      const unitPrice = formatDecimalField(data.unitPrice) || data.unitPrice
+      if (unitPrice) form.setValue("unitPrice", unitPrice)
 
       const requestData: UpdateStockEntryRequest = {
         productId: data.productId,
         quantity: parseFloat(data.quantity) || 0,
-        unitPrice: parseFloat(data.unitPrice) || 0,
+        unitPrice: parseFloat(unitPrice) || 0,
         supplierName: data.supplierName || undefined,
         supplierDoc: data.supplierDoc || undefined,
         invoiceNumber: data.invoiceNumber || undefined,
@@ -196,7 +204,13 @@ export default function EditarEntradaPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form
+                onSubmit={(event) => {
+                  completePriceFields()
+                  void form.handleSubmit(onSubmit)(event)
+                }}
+                className="space-y-6"
+              >
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <FormField
                     control={form.control}
@@ -239,7 +253,17 @@ export default function EditarEntradaPage() {
                       <FormItem>
                         <FormLabel>Preço Unitário *</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" placeholder="0,00" {...field} />
+                          <Input
+                            type="number"
+                            step="0.01"
+                            placeholder="0,00"
+                            {...field}
+                            onBlur={() => {
+                              field.onBlur()
+                              const next = formatDecimalField(field.value)
+                              if (next) field.onChange(next)
+                            }}
+                          />
                         </FormControl>
                         <FormDescription>Preço por unidade</FormDescription>
                         <FormMessage />

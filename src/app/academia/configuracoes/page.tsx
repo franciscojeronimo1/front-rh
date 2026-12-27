@@ -65,6 +65,7 @@ function DaysRow({
   min,
   max,
   disabled,
+  unit = "dias",
 }: {
   title: string
   description: string
@@ -73,6 +74,7 @@ function DaysRow({
   min: number
   max: number
   disabled?: boolean
+  unit?: string
 }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
@@ -91,7 +93,7 @@ function DaysRow({
           className="w-20 text-center"
           disabled={disabled}
         />
-        <span className="text-sm text-muted-foreground">dias</span>
+        <span className="text-sm text-muted-foreground">{unit}</span>
       </div>
     </div>
   )
@@ -116,6 +118,7 @@ export default function ConfiguracoesAcademiaPage() {
           deactivateOnPlanExpired: settings.deactivateOnPlanExpired,
           planExpiredGraceDays: settings.planExpiredGraceDays,
           notifyAtRisk: settings.notifyAtRisk,
+          accessPassbackEnabled: settings.accessPassbackEnabled,
           accessPassbackMinutes: settings.accessPassbackMinutes,
           accessBlockOnOverdue: settings.accessBlockOnOverdue,
         })
@@ -132,7 +135,8 @@ export default function ConfiguracoesAcademiaPage() {
       !Number.isFinite(form.inactiveAfterDays) ||
       !Number.isFinite(form.planExpiringNoticeDays) ||
       !Number.isFinite(form.planExpiredGraceDays) ||
-      form.inactiveAfterDays <= form.atRiskAfterDays)
+      form.inactiveAfterDays <= form.atRiskAfterDays ||
+      (form.accessPassbackEnabled && !Number.isFinite(form.accessPassbackMinutes)))
 
   const save = async () => {
     if (!form || invalid) return
@@ -253,15 +257,25 @@ export default function ConfiguracoesAcademiaPage() {
             <CardDescription>Regras aplicadas quando o agente valida senha, cartão ou digital.</CardDescription>
           </CardHeader>
           <CardContent className="divide-y pt-0">
-            <DaysRow
-              title="Anti-passback"
-              description="Minutos até liberar nova entrada do mesmo aluno no mesmo equipamento."
-              value={form.accessPassbackMinutes}
-              onChange={(v) => set("accessPassbackMinutes", v)}
-              min={1}
-              max={1440}
+            <ToggleRow
+              title="Tempo entre entradas"
+              description="Ligue para impedir o mesmo aluno de entrar de novo no mesmo equipamento antes do tempo acabar."
+              checked={form.accessPassbackEnabled}
+              onChange={(v) => set("accessPassbackEnabled", v)}
               disabled={readOnly}
             />
+            {form.accessPassbackEnabled && (
+              <DaysRow
+                title="Intervalo"
+                description="Depois de entrar, o mesmo aluno só passa de novo nesse equipamento quando esse tempo acabar."
+                value={form.accessPassbackMinutes}
+                onChange={(v) => set("accessPassbackMinutes", v)}
+                min={1}
+                max={1440}
+                unit="minutos"
+                disabled={readOnly}
+              />
+            )}
             <ToggleRow
               title="Bloquear com mensalidade vencida"
               description="Negar acesso se houver parcela em atraso (além das regras de plano)."

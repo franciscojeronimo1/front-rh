@@ -1,3 +1,5 @@
+import { parseMoneyInput } from "@/lib/money-input"
+
 export type PriceCalculatorVariant = "percentOfValue" | "marginOnCost"
 
 /**
@@ -30,7 +32,7 @@ export function calculatePriceResult(
   base: string,
   percent: string
 ): number {
-  const baseNum = parseLocaleNumber(base)
+  const baseNum = parseMoneyInput(base)
   const percentNum = parseLocaleNumber(percent)
 
   return variant === "percentOfValue"

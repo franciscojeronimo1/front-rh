@@ -27,6 +27,7 @@ export interface GymSettings {
   deactivateOnPlanExpired: boolean
   planExpiredGraceDays: number
   notifyAtRisk: boolean
+  accessPassbackEnabled: boolean
   accessPassbackMinutes: number
   accessBlockOnOverdue: boolean
   telegramConnected?: boolean
@@ -169,6 +170,8 @@ export interface GymExpense {
   category: GymExpenseCategory
   paidOn: string
   recurringExpenseId: string | null
+  /** Verdadeiro só enquanto a despesa fixa ainda está ativa. */
+  recurringActive?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -227,6 +230,15 @@ export function listGymRecurringExpenses() {
 export function stopGymRecurringExpense(id: string) {
   return json<{ message: string }>(
     authenticatedFetch(`/gym/finance/recurring-expenses/${id}/stop`, { method: "POST" })
+  )
+}
+
+export function updateGymRecurringExpense(
+  id: string,
+  data: Partial<{ amount: number; description: string; category: GymExpenseCategory; dayOfMonth: number }>
+) {
+  return json<{ message: string; recurring: GymRecurringExpense }>(
+    authenticatedFetch(`/gym/finance/recurring-expenses/${id}`, { method: "PATCH", body: JSON.stringify(data) })
   )
 }
 

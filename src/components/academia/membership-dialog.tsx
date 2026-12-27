@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { ActiveToggle } from "@/components/ui/active-toggle"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -18,6 +19,7 @@ import {
   type PaymentMethod,
 } from "@/lib/api"
 import { formatDateBR, formatMoney, PAYMENT_METHOD_LABEL, planDurationLabel } from "@/lib/academia/format"
+import { completeMoneyInput, parseMoneyInput } from "@/lib/money-input"
 
 const CUSTOM = "__custom__"
 
@@ -68,7 +70,9 @@ export function MembershipDialog({
   const save = async () => {
     if (!member) return
     const isCustom = planId === CUSTOM
-    const price = Number(customPrice.replace(",", "."))
+    const priceText = completeMoneyInput(customPrice)
+    if (isCustom && priceText && priceText !== customPrice) setCustomPrice(priceText)
+    const price = parseMoneyInput(priceText || customPrice)
     if (isCustom && (!customName.trim() || !Number.isFinite(price) || !customEnd)) {
       toast.error("Informe nome, valor e vencimento do plano")
       return
@@ -134,7 +138,7 @@ export function MembershipDialog({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="c-price">Valor (R$)</Label>
-                <Input id="c-price" inputMode="decimal" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} />
+                <MoneyInput id="c-price" value={customPrice} onValueChange={setCustomPrice} />
               </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="c-end">Vence em</Label>

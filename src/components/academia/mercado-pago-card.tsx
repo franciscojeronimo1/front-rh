@@ -97,6 +97,18 @@ export function MercadoPagoCard() {
         )}
         {!status && !error && <Skeleton className="h-20 rounded-xl" />}
 
+        {status && (
+          <div className="rounded-xl border bg-muted/40 p-4 text-sm">
+            <p className="font-medium">Fique ciente da taxa do Mercado Pago</p>
+            <p className="mt-1 text-muted-foreground">
+              O Mercado Pago cobra taxa em cada Pix recebido por este checkout. Na tabela pública, o Pix custa{" "}
+              <strong className="text-foreground">0,99%</strong> com recebimento na hora. Em uma mensalidade de R$ 100,00, a
+              taxa fica em R$ 0,99 e o valor creditado fica perto de R$ 99,01. A taxa da sua conta pode ser outra: confira em
+              Seu negócio › Custos › Checkouts, no Mercado Pago. O Sistema CGS não cobra essa taxa.
+            </p>
+          </div>
+        )}
+
         {status && status.connected && acc && (
           <>
             <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">

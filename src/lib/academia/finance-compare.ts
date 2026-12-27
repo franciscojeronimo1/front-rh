@@ -15,16 +15,22 @@ export function formatMonthCompare(
   if (previous === 0 && current === 0) return null
   if (previous === 0) {
     return {
-      text: current > 0 ? "Acima do mês anterior (era zero)" : "",
+      text: current > 0 ? "No mês passado estava zerado" : "",
       className: higherIsBetter ? "text-emerald-700" : "text-muted-foreground",
     }
   }
   const diff = current - previous
-  const pct = Math.round((diff / previous) * 1000) / 10
+  const pct = Math.abs(Math.round((diff / Math.abs(previous)) * 1000) / 10)
   const good = higherIsBetter ? diff >= 0 : diff <= 0
-  const sign = pct > 0 ? "+" : ""
+  const pctLabel = String(pct).replace(".", ",")
+  const text =
+    diff === 0
+      ? "Igual ao mês passado"
+      : diff > 0
+        ? `${pctLabel}% a mais que o mês passado`
+        : `${pctLabel}% a menos que o mês passado`
   return {
-    text: `${sign}${pct}% vs mês anterior`,
+    text,
     className: good ? "text-emerald-700" : "text-amber-800",
   }
 }

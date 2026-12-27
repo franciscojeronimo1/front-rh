@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { formatDecimalField } from "@/lib/money-input"
 import { ProductCombobox } from "@/components/product-combobox"
 import {
   Table,
@@ -144,6 +145,10 @@ export function StockBatchItemsEditor({
                       value={item.unitPrice}
                       disabled={disabled}
                       onChange={(e) => updateItem(item.id, { unitPrice: e.target.value })}
+                      onBlur={() => {
+                        const next = formatDecimalField(item.unitPrice)
+                        if (next) updateItem(item.id, { unitPrice: next })
+                      }}
                       className={cn(hasError && "border-red-300")}
                     />
                   </TableCell>

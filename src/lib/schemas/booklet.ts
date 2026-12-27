@@ -1,4 +1,5 @@
 import * as z from "zod"
+import { parseMoneyInput } from "@/lib/money-input"
 
 export const bookletCreateSchema = z.object({
   description: z.string().optional(),
@@ -14,7 +15,7 @@ export const bookletCreateSchema = z.object({
     .string()
     .min(1, "Informe o valor da parcela")
     .refine((v) => {
-      const n = parseFloat(v.replace(",", "."))
+      const n = parseMoneyInput(v)
       return !isNaN(n) && n > 0
     }, "Valor deve ser maior que zero"),
   firstDueDate: z

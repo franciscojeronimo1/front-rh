@@ -26,6 +26,7 @@ import {
   type BatchLineItem,
 } from "@/lib/estoque/batch-movement-utils"
 import { formatBrl } from "@/lib/estoque/relatorios-utils"
+import { formatDecimalField } from "@/lib/money-input"
 import { StockBatchItemsEditor } from "./stock-batch-items-editor"
 
 export function SaidaBatchForm() {
@@ -75,14 +76,20 @@ export function SaidaBatchForm() {
     setError("")
     setErrorLineId(null)
 
-    const validation = validateExitBatchItems(items)
+    const completedItems = items.map((item) => ({
+      ...item,
+      unitPrice: item.unitPrice.trim() ? formatDecimalField(item.unitPrice) : item.unitPrice,
+    }))
+    setItems(completedItems)
+
+    const validation = validateExitBatchItems(completedItems)
     if (!validation.ok) {
       setError(validation.message)
       if (validation.lineId) setErrorLineId(validation.lineId)
       return
     }
 
-    const filled = getFilledBatchItems(items)
+    const filled = getFilledBatchItems(completedItems)
 
     try {
       setIsSubmitting(true)

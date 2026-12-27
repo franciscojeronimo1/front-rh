@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Form,
@@ -22,6 +23,7 @@ import {
   bookletCreateSchema,
   type BookletCreateFormValues,
 } from "@/lib/schemas/booklet"
+import { completeMoneyInput, parseMoneyInput } from "@/lib/money-input"
 import { ArrowLeft, Loader2, Receipt } from "lucide-react"
 
 export default function NovoCarnePage() {
@@ -56,16 +58,24 @@ export default function NovoCarnePage() {
     if (clientId) load()
   }, [clientId])
 
+  const completeInstallmentAmount = () => {
+    const next = completeMoneyInput(form.getValues("installmentAmount"))
+    if (next) form.setValue("installmentAmount", next)
+    return next
+  }
+
   const onSubmit = async (data: BookletCreateFormValues) => {
     try {
       setIsLoading(true)
       setError("")
+      const amountText = completeMoneyInput(data.installmentAmount) || data.installmentAmount
+      if (amountText !== data.installmentAmount) form.setValue("installmentAmount", amountText)
       const res = await createBooklet({
         clientId,
         description: data.description?.trim() || undefined,
         notes: data.notes?.trim() || undefined,
         installmentCount: parseInt(data.installmentCount, 10),
-        installmentAmount: parseFloat(data.installmentAmount.replace(",", ".")),
+        installmentAmount: parseMoneyInput(amountText),
         firstDueDate: data.firstDueDate,
       })
       router.push(`/clientes/${clientId}/carnes/${res.booklet.id}`)
@@ -110,7 +120,13 @@ export default function NovoCarnePage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+              <form
+                onSubmit={(event) => {
+                  completeInstallmentAmount()
+                  void form.handleSubmit(onSubmit)(event)
+                }}
+                className="space-y-5"
+              >
                 <FormField
                   control={form.control}
                   name="description"
@@ -134,7 +150,13 @@ export default function NovoCarnePage() {
                       <FormItem>
                         <FormLabel>Valor da parcela (R$) *</FormLabel>
                         <FormControl>
-                          <Input placeholder="89.90" inputMode="decimal" {...field} />
+                          <MoneyInput
+                            placeholder="0,00"
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            onBlur={field.onBlur}
+                            name={field.name}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

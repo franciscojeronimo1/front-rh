@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { formatDecimalField } from "@/lib/money-input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Form,
@@ -128,10 +129,17 @@ export default function RegistrarSaidaPage() {
     }
   }, [quantity, unitPrice])
 
+  const completePriceFields = () => {
+    const next = formatDecimalField(form.getValues("unitPrice"))
+    if (next) form.setValue("unitPrice", next)
+  }
+
   const onSubmit = async (data: ExitFormValues) => {
     try {
       setIsSubmitting(true)
       setError("")
+      const unitPrice = formatDecimalField(data.unitPrice) || data.unitPrice
+      if (unitPrice) form.setValue("unitPrice", unitPrice)
 
       const quantityNum = parseFloat(data.quantity) || 0
 
@@ -146,8 +154,8 @@ export default function RegistrarSaidaPage() {
         return
       }
 
-      const unitPriceNum = data.unitPrice?.trim()
-        ? parseFloat(data.unitPrice)
+      const unitPriceNum = unitPrice?.trim()
+        ? parseFloat(unitPrice)
         : undefined
       const hasValidUnitPrice =
         typeof unitPriceNum === "number" && !isNaN(unitPriceNum) && unitPriceNum > 0
@@ -225,7 +233,13 @@ export default function RegistrarSaidaPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form
+                onSubmit={(event) => {
+                  completePriceFields()
+                  void form.handleSubmit(onSubmit)(event)
+                }}
+                className="space-y-6"
+              >
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <FormField
                     control={form.control}
@@ -286,6 +300,11 @@ export default function RegistrarSaidaPage() {
                             min="0"
                             placeholder="0,00"
                             {...field}
+                            onBlur={() => {
+                              field.onBlur()
+                              const next = formatDecimalField(field.value)
+                              if (next) field.onChange(next)
+                            }}
                           />
                         </FormControl>
                         <FormDescription>Venda ao cliente.

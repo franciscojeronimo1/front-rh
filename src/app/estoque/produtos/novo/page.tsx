@@ -19,6 +19,7 @@ import {
 import { ArrowLeft, Calculator, Loader2, PackagePlus } from "lucide-react"
 import { createProduct, type CreateProductRequest } from "@/lib/api"
 import { productCreateSchema, type ProductCreateFormValues } from "@/lib/schemas/product"
+import { formatDecimalField } from "@/lib/money-input"
 import { CategorySelect } from "@/components/category-select"
 import { ActiveToggle } from "@/components/ui/active-toggle"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -52,10 +53,23 @@ export default function NovoProdutoPage() {
     },
   })
 
+  const completePriceFields = () => {
+    ;(["costPrice", "salePrice", "initialStockUnitPrice"] as const).forEach((name) => {
+      const next = formatDecimalField(form.getValues(name))
+      if (next) form.setValue(name, next)
+    })
+  }
+
   const onSubmit = async (data: ProductCreateFormValues) => {
     try {
       setIsLoading(true)
       setError("")
+      const costPrice = formatDecimalField(data.costPrice) || data.costPrice
+      const salePrice = formatDecimalField(data.salePrice) || data.salePrice
+      const initialStockUnitPrice = formatDecimalField(data.initialStockUnitPrice) || data.initialStockUnitPrice
+      if (costPrice) form.setValue("costPrice", costPrice)
+      if (salePrice) form.setValue("salePrice", salePrice)
+      if (initialStockUnitPrice) form.setValue("initialStockUnitPrice", initialStockUnitPrice)
 
       const exp = expirationDateToApiValue(data.expirationDate)
       const initialStockRaw = data.initialStock?.trim()
@@ -63,7 +77,7 @@ export default function NovoProdutoPage() {
         initialStockRaw !== undefined && initialStockRaw !== ""
           ? parseInt(initialStockRaw, 10)
           : 0
-      const entryPriceRaw = data.initialStockUnitPrice?.trim()
+      const entryPriceRaw = initialStockUnitPrice?.trim()
       const hasEntryPrice = Boolean(entryPriceRaw)
       const requestData: CreateProductRequest = {
         name: data.name,
@@ -72,8 +86,8 @@ export default function NovoProdutoPage() {
         category: data.category || undefined,
         minStock: parseFloat(data.minStock) || 0,
         unit: data.unit,
-        costPrice: data.costPrice ? parseFloat(data.costPrice) : undefined,
-        salePrice: data.salePrice ? parseFloat(data.salePrice) : undefined,
+        costPrice: costPrice ? parseFloat(costPrice) : undefined,
+        salePrice: salePrice ? parseFloat(salePrice) : undefined,
         supplierName: data.supplierName || undefined,
         supplierDoc: data.supplierDoc || undefined,
         active: data.active ?? true,
@@ -125,7 +139,13 @@ export default function NovoProdutoPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form
+                onSubmit={(event) => {
+                  completePriceFields()
+                  void form.handleSubmit(onSubmit)(event)
+                }}
+                className="space-y-6"
+              >
                 <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-4">
                   <FormField
                     control={form.control}
@@ -273,10 +293,15 @@ export default function NovoProdutoPage() {
                             <Input
                               className="flex-1 min-w-0"
                               type="number"
-                              step="0,01"
+                              step="0.01"
                               placeholder="0,00"
                               {...field}
                               value={field.value || ""}
+                              onBlur={() => {
+                                field.onBlur()
+                                const next = formatDecimalField(field.value)
+                                if (next) field.onChange(next)
+                              }}
                             />
                             <PriceCalculatorDialog
                               variant="percentOfValue"
@@ -313,10 +338,15 @@ export default function NovoProdutoPage() {
                             <Input
                               className="flex-1 min-w-0"
                               type="number"
-                              step="0,01"
+                              step="0.01"
                               placeholder="0,00"
                               {...field}
                               value={field.value || ""}
+                              onBlur={() => {
+                                field.onBlur()
+                                const next = formatDecimalField(field.value)
+                                if (next) field.onChange(next)
+                              }}
                             />
                             <PriceCalculatorDialog
                               variant="marginOnCost"
@@ -387,6 +417,11 @@ export default function NovoProdutoPage() {
                               placeholder="Usa preço de custo se vazio"
                               {...field}
                               value={field.value ?? ""}
+                              onBlur={() => {
+                                field.onBlur()
+                                const next = formatDecimalField(field.value)
+                                if (next) field.onChange(next)
+                              }}
                             />
                           </FormControl>
                           <FormDescription>

@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import {
   Dialog,
@@ -20,6 +21,7 @@ import {
   parseLocaleNumber,
   type PriceCalculatorVariant,
 } from "@/lib/price-calculator-utils"
+import { completeMoneyInput } from "@/lib/money-input"
 
 export type PriceCalculatorDialogProps = {
   variant: PriceCalculatorVariant
@@ -61,8 +63,11 @@ export function PriceCalculatorDialog({
   const result = calculatePriceResult(variant, base, percent)
 
   const handleApply = () => {
-    if (Number.isNaN(result)) return
-    onApply(result.toFixed(2))
+    const baseText = completeMoneyInput(base)
+    if (baseText && baseText !== base) setBase(baseText)
+    const nextResult = calculatePriceResult(variant, baseText || base, percent)
+    if (Number.isNaN(nextResult)) return
+    onApply(nextResult.toFixed(2))
     setOpen(false)
   }
 
@@ -89,13 +94,10 @@ export function PriceCalculatorDialog({
             <Label htmlFor="calc-base">
               {variant === "marginOnCost" ? "Custo (base)" : "Valor base"}
             </Label>
-            <Input
+            <MoneyInput
               id="calc-base"
-              type="text"
-              inputMode="decimal"
-              placeholder="0,00"
               value={base}
-              onChange={(e) => setBase(e.target.value)}
+              onValueChange={setBase}
               autoComplete="off"
             />
           </div>

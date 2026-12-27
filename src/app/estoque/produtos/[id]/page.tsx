@@ -19,6 +19,7 @@ import {
 import { ArrowLeft, Calculator, Loader2, Save } from "lucide-react"
 import { getProductById, updateProduct, type Product, type UpdateProductRequest } from "@/lib/api"
 import { productUpdateSchema, type ProductUpdateFormValues } from "@/lib/schemas/product"
+import { formatDecimalField } from "@/lib/money-input"
 import { CategorySelect } from "@/components/category-select"
 import { ActiveToggle } from "@/components/ui/active-toggle"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -61,8 +62,8 @@ export default function EditarProdutoPage() {
           minStock: response.product.minStock.toString(),
           currentStock: response.product.currentStock.toString(),
           unit: response.product.unit,
-          costPrice: response.product.costPrice || "",
-          salePrice: response.product.salePrice || "",
+          costPrice: formatDecimalField(response.product.costPrice),
+          salePrice: formatDecimalField(response.product.salePrice),
           supplierName: response.product.supplierName || "",
           supplierDoc: response.product.supplierDoc || "",
           active: response.product.active,
@@ -81,10 +82,21 @@ export default function EditarProdutoPage() {
     }
   }, [productId, form])
 
+  const completePriceFields = () => {
+    ;(["costPrice", "salePrice"] as const).forEach((name) => {
+      const next = formatDecimalField(form.getValues(name))
+      if (next) form.setValue(name, next)
+    })
+  }
+
   const onSubmit = async (data: ProductUpdateFormValues) => {
     try {
       setIsSaving(true)
       setError("")
+      const costPrice = formatDecimalField(data.costPrice) || data.costPrice
+      const salePrice = formatDecimalField(data.salePrice) || data.salePrice
+      if (costPrice) form.setValue("costPrice", costPrice)
+      if (salePrice) form.setValue("salePrice", salePrice)
 
       const requestData: UpdateProductRequest = {
         name: data.name,
@@ -94,8 +106,8 @@ export default function EditarProdutoPage() {
         minStock: data.minStock ? parseFloat(data.minStock) : undefined,
         currentStock: data.currentStock ? parseInt(data.currentStock, 10) : undefined,
         unit: data.unit,
-        costPrice: data.costPrice ? parseFloat(data.costPrice) : undefined,
-        salePrice: data.salePrice ? parseFloat(data.salePrice) : undefined,
+        costPrice: costPrice ? parseFloat(costPrice) : undefined,
+        salePrice: salePrice ? parseFloat(salePrice) : undefined,
         supplierName: showSupplierFields ? (data.supplierName || null) : null,
         supplierDoc: showSupplierFields ? (data.supplierDoc || null) : null,
         active: data.active,
@@ -172,7 +184,13 @@ export default function EditarProdutoPage() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form
+                onSubmit={(event) => {
+                  completePriceFields()
+                  void form.handleSubmit(onSubmit)(event)
+                }}
+                className="space-y-6"
+              >
                 <fieldset className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr] gap-4">
                   <FormField
@@ -342,10 +360,15 @@ export default function EditarProdutoPage() {
                             <Input
                               className="flex-1 min-w-0"
                               type="number"
-                              step="0,01"
-                              placeholder="0,00 "
+                              step="0.01"
+                              placeholder="0,00"
                               {...field}
                               value={field.value || ""}
+                              onBlur={() => {
+                                field.onBlur()
+                                const next = formatDecimalField(field.value)
+                                if (next) field.onChange(next)
+                              }}
                             />
                             <PriceCalculatorDialog
                               variant="percentOfValue"
@@ -382,10 +405,15 @@ export default function EditarProdutoPage() {
                             <Input
                               className="flex-1 min-w-0"
                               type="number"
-                              step="0,01"
+                              step="0.01"
                               placeholder="0,00"
                               {...field}
                               value={field.value || ""}
+                              onBlur={() => {
+                                field.onBlur()
+                                const next = formatDecimalField(field.value)
+                                if (next) field.onChange(next)
+                              }}
                             />
                             <PriceCalculatorDialog
                               variant="marginOnCost"

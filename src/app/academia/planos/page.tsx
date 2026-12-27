@@ -6,6 +6,7 @@ import { Loader2, Pencil, Plus } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { MoneyInput } from "@/components/ui/money-input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ActiveToggle } from "@/components/ui/active-toggle"
@@ -21,6 +22,7 @@ import {
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { formatMoney, planDurationLabel } from "@/lib/academia/format"
+import { completeMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-input"
 
 const PRESETS = [
   { name: "Mensal", months: 1 },
@@ -72,7 +74,7 @@ export default function PlanosPage() {
         : {
             name: p.name,
             description: p.description ?? "",
-            price: String(p.price).replace(".", ","),
+            price: formatMoneyInput(p.price),
             durationMonths: String(p.durationMonths),
             durationDays: String(p.durationDays),
             active: p.active,
@@ -84,7 +86,9 @@ export default function PlanosPage() {
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   const save = async () => {
-    const price = Number(form.price.replace(",", "."))
+    const priceText = completeMoneyInput(form.price)
+    if (priceText && priceText !== form.price) set("price", priceText)
+    const price = parseMoneyInput(priceText || form.price)
     const months = parseInt(form.durationMonths || "0", 10)
     const days = parseInt(form.durationDays || "0", 10)
     if (!form.name.trim() || !Number.isFinite(price) || price < 0) {
@@ -217,7 +221,7 @@ export default function PlanosPage() {
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-2">
                 <Label htmlFor="p-price">Valor (R$)</Label>
-                <Input id="p-price" inputMode="decimal" value={form.price} onChange={(e) => set("price", e.target.value)} />
+                <MoneyInput id="p-price" value={form.price} onValueChange={(price) => set("price", price)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="p-months">Meses</Label>

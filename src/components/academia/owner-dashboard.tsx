@@ -12,18 +12,29 @@ import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { cn } from "@/lib/utils"
 
 /** Lista curta de inadimplentes (mensalidades vencidas e não pagas), com link para a ficha do aluno. */
-export function DebtorsCard({ finance, hideValues = false }: { finance: GymDashboardFinance; hideValues?: boolean }) {
+export function DebtorsCard({
+  finance,
+  hideValues = false,
+  title = "Inadimplentes",
+  note,
+}: {
+  finance: GymDashboardFinance
+  hideValues?: boolean
+  title?: string
+  note?: string
+}) {
   const { debtors, debtorsCount, overdueAmount } = finance
   return (
     <Card className={academiaDashboardLayout.card} data-testid="debtors-card">
       <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
         <div>
-          <CardTitle className={academiaDashboardLayout.panelTitle}>Inadimplentes</CardTitle>
+          <CardTitle className={academiaDashboardLayout.panelTitle}>{title}</CardTitle>
           <CardDescription className="text-slate-500">
             {debtorsCount === 0
               ? "Mensalidades vencidas e não pagas"
               : `${debtorsCount} aluno${debtorsCount === 1 ? "" : "s"} devendo ${maskFinanceDisplay(formatMoney(overdueAmount), hideValues)}`}
           </CardDescription>
+          {note ? <p className="mt-1 text-xs text-slate-500">{note}</p> : null}
         </div>
       </CardHeader>
       <CardContent>
@@ -88,7 +99,15 @@ export function DebtorsCard({ finance, hideValues = false }: { finance: GymDashb
 type ChartMode = "revenue" | "members"
 
 /** Gráfico de barras simples (sem biblioteca): receita ou entrada/saída de alunos nos últimos meses. */
-export function MonthlyChartCard({ finance, hideValues = false }: { finance: GymDashboardFinance; hideValues?: boolean }) {
+export function MonthlyChartCard({
+  finance,
+  hideValues = false,
+  note,
+}: {
+  finance: GymDashboardFinance
+  hideValues?: boolean
+  note?: string
+}) {
   const [mode, setMode] = useState<ChartMode>("revenue")
   const points = finance.monthly
   const maxRevenue = Math.max(1, ...points.map((p) => p.revenue))
@@ -103,11 +122,12 @@ export function MonthlyChartCard({ finance, hideValues = false }: { finance: Gym
           <CardDescription className="text-slate-500">
             {mode === "revenue" ? "Mensalidades pagas por mês" : "Alunos novos e desativados por mês"}
           </CardDescription>
+          {note ? <p className="mt-1 text-xs text-slate-500">{note}</p> : null}
         </div>
         <div className="flex shrink-0 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-xs">
           {(
             [
-              ["revenue", "Receita"],
+              ["revenue", "Entrou"],
               ["members", "Alunos"],
             ] as const
           ).map(([value, label]) => (

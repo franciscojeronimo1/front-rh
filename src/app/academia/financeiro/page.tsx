@@ -6,8 +6,8 @@ import { format } from "date-fns"
 import { CircleDollarSign, Clock, Eye, EyeOff, Loader2, RefreshCw, TrendingDown, TrendingUp, Wallet } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   getGymDashboard,
   getGymFinanceSummary,
@@ -25,6 +25,57 @@ import { maskFinanceDisplay, useHideFinanceValues } from "@/hooks/useHideFinance
 import { formatMonthCompare, previousMonthYm } from "@/lib/academia/finance-compare"
 
 const currentMonth = () => format(new Date(), "yyyy-MM")
+
+const MONTH_NAMES = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+] as const
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`
+}
+
+function splitMonth(ym: string) {
+  const [year, month] = ym.split("-")
+  return {
+    year: year || String(new Date().getFullYear()),
+    month: month || "01",
+  }
+}
+
+function resultCompare(current: number, previous: number) {
+  if (current === previous) {
+    return { text: "Igual ao mês passado", className: "text-slate-500" }
+  }
+  const better = current > previous
+  const className = better ? "text-emerald-700" : "text-amber-800"
+  if (current < 0 && previous < 0) {
+    return {
+      text: better ? "Faltou menos que o mês passado" : "Faltou mais que o mês passado",
+      className,
+    }
+  }
+  if (current >= 0 && previous >= 0) {
+    return {
+      text: better ? "Sobrou mais que o mês passado" : "Sobrou menos que o mês passado",
+      className,
+    }
+  }
+  return {
+    text: current >= 0 ? "Passou a sobrar" : "Passou a faltar",
+    className,
+  }
+}
 
 export default function AcademiaFinanceiroPage() {
   const isAdmin = useIsAdmin()
@@ -112,20 +163,21 @@ export default function AcademiaFinanceiroPage() {
         : null,
     [summary, prevSummary, hideFinance]
   )
-  const netCompare = useMemo(
-    () =>
-      summary && !hideFinance
-        ? formatMonthCompare(summary.netBalance, prevSummary?.netBalance, true)
-        : null,
-    [summary, prevSummary, hideFinance]
-  )
+  const netCompare = useMemo(() => {
+    if (!summary || hideFinance || prevSummary == null) return null
+    return resultCompare(summary.netBalance, prevSummary.netBalance)
+  }, [summary, prevSummary, hideFinance])
 
-  const monthLabel = useMemo(() => {
-    if (summary?.label) return summary.label
-    const [y, m] = month.split("-")
-    if (!y || !m) return month
-    return `${m}/${y.slice(2)}`
-  }, [summary, month])
+  const selectedMonth = splitMonth(month)
+  const yearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear()
+    const selectedYear = Number(selectedMonth.year)
+    const start = Math.min(currentYear - 3, Number.isFinite(selectedYear) ? selectedYear : currentYear)
+    const end = Math.max(currentYear + 1, Number.isFinite(selectedYear) ? selectedYear : currentYear)
+    const years: string[] = []
+    for (let year = start; year <= end; year += 1) years.push(String(year))
+    return years
+  }, [selectedMonth.year])
 
   if (!isAdmin) {
     return (
@@ -133,7 +185,7 @@ export default function AcademiaFinanceiroPage() {
         <div className={`${academiaDashboardLayout.container} max-w-3xl`}>
           <AcademiaPageHeader
             title="Financeiro"
-            subtitle="Receita, inadimplência e histórico de mensalidades."
+            subtitle="Quanto entrou, quanto saiu e quem ainda não pagou."
           />
           <Alert>
             <AlertDescription>
@@ -154,8 +206,8 @@ export default function AcademiaFinanceiroPage() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <AcademiaPageHeader
             title="Financeiro"
-            subtitle="Receita de alunos, despesas da operação e resultado do mês."
-            help="Receita: mensalidades pagas no mês. Despesas: o que você lançou neste mês (incluindo fixas). Resultado: receita menos despesas."
+            subtitle="Veja o que entrou, o que saiu e o que sobrou no mês."
+            help="Entrou: mensalidades pagas no mês. Saiu: despesas lançadas, inclusive as que se repetem. Sobrou: o que entrou menos o que saiu."
           />
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button
@@ -195,15 +247,40 @@ export default function AcademiaFinanceiroPage() {
 
         <div className="space-y-3">
           <div className="flex flex-wrap items-end gap-2">
-            <div className="max-w-[220px] flex-1 space-y-1.5">
-              <Label htmlFor="finance-month">Mês de referência</Label>
-              <Input
-                id="finance-month"
-                type="month"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                className="h-9 rounded-lg"
-              />
+            <div className="space-y-1.5">
+              <Label htmlFor="finance-month">Mês</Label>
+              <div className="flex gap-2">
+                <Select
+                  value={selectedMonth.month}
+                  onValueChange={(value) => setMonth(`${selectedMonth.year}-${value}`)}
+                >
+                  <SelectTrigger id="finance-month" className="h-9 w-[150px] rounded-lg">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MONTH_NAMES.map((name, index) => (
+                      <SelectItem key={name} value={String(index + 1).padStart(2, "0")}>
+                        {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={selectedMonth.year}
+                  onValueChange={(value) => setMonth(`${value}-${selectedMonth.month}`)}
+                >
+                  <SelectTrigger id="finance-year" aria-label="Ano" className="h-9 w-[100px] rounded-lg">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {yearOptions.map((year) => (
+                      <SelectItem key={year} value={year}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {!isCurrentMonth && (
               <Button type="button" variant="outline" size="sm" className="h-9 rounded-lg" onClick={() => setMonth(currentMonth())}>
@@ -217,64 +294,70 @@ export default function AcademiaFinanceiroPage() {
           ) : summary ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5" data-testid="finance-kpis">
               <AcademiaDashboardKpiCard
-                label={`Receita · ${monthLabel}`}
+                label="Entrou"
                 value={maskFinanceDisplay(formatMoney(summary.revenue), hideFinance)}
-                caption={`${summary.paymentsPaid} pagamento(s) confirmado(s) neste mês`}
+                caption={
+                  summary.paymentsPaid
+                    ? `${plural(summary.paymentsPaid, "mensalidade paga", "mensalidades pagas")} neste mês`
+                    : "Nenhuma mensalidade paga neste mês"
+                }
                 icon={CircleDollarSign}
                 tone="receita"
-                help="Soma das mensalidades marcadas como pagas com data de recebimento dentro do mês selecionado."
+                help="Soma das mensalidades pagas neste mês. Conta pela data em que o pagamento entrou."
                 compare={revenueCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
-                label={`Despesas · ${monthLabel}`}
+                label="Saiu"
                 value={maskFinanceDisplay(formatMoney(summary.expensesTotal), hideFinance)}
                 caption={
                   summary.expenseCount
-                    ? `${summary.expenseCount} lançamento(s) de custo`
+                    ? plural(summary.expenseCount, "despesa lançada", "despesas lançadas")
                     : "Nenhuma despesa lançada"
                 }
                 icon={TrendingDown}
                 tone="despesas"
-                help="Soma das despesas que você registrou com data de pagamento dentro do mês selecionado."
+                help="Soma das despesas com data de pagamento neste mês, inclusive aluguel e outros custos que se repetem."
                 compare={expensesCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
-                label={`Resultado · ${monthLabel}`}
-                value={maskFinanceDisplay(formatMoney(summary.netBalance), hideFinance)}
-                caption="Receita de mensalidades menos despesas do mês"
+                label={summary.netBalance >= 0 ? "Sobrou" : "Faltou"}
+                value={maskFinanceDisplay(formatMoney(Math.abs(summary.netBalance)), hideFinance)}
+                caption={
+                  summary.netBalance >= 0
+                    ? "O que entrou menos o que saiu. Ainda não conta o que falta receber."
+                    : "As despesas deste mês passaram o que entrou das mensalidades."
+                }
                 icon={TrendingUp}
                 tone="resultado"
                 valueClassName={summary.netBalance >= 0 ? "text-emerald-700" : "text-red-600"}
-                help="Indicador de caixa operacional do mês — não inclui o que ainda está a receber ou em atraso."
+                help="Sobrou quando as mensalidades pagas cobriram as despesas. Faltou quando as despesas foram maiores."
                 compare={netCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
-                label={`A receber · ${monthLabel}`}
+                label="Ainda vai vencer"
                 value={maskFinanceDisplay(formatMoney(summary.openAmount), hideFinance)}
                 caption={
-                  isCurrentMonth
-                    ? `${summary.openCount} mensalidade(s) com vencimento ainda neste mês`
-                    : summary.openCount
-                      ? `${summary.openCount} com vencimento futuro naquele mês (hoje)`
-                      : "Nada a vencer naquele mês"
+                  summary.openCount
+                    ? `${plural(summary.openCount, "mensalidade", "mensalidades")} deste mês ainda no prazo`
+                    : "Nenhuma mensalidade deste mês ainda no prazo"
                 }
                 icon={Wallet}
                 tone="aberto"
-                help="Mensalidades em aberto com vencimento no mês escolhido que ainda não passaram da data de hoje. Em meses passados, em geral fica zerado."
+                help="Mensalidades em aberto que vencem neste mês e ainda não passaram da data de hoje. Em mês passado, esse número costuma ficar zerado."
                 compare={openCompare ?? undefined}
               />
               <AcademiaDashboardKpiCard
-                label={`Em atraso · ${monthLabel}`}
+                label="Venceu e não pagou"
                 value={maskFinanceDisplay(formatMoney(summary.overdueAmount), hideFinance)}
                 caption={
                   summary.overdueCount
-                    ? `${summary.overdueCount} parcela(s) vencidas no mês e não pagas`
-                    : "Nenhuma parcela vencida naquele mês"
+                    ? `${plural(summary.overdueCount, "mensalidade vencida", "mensalidades vencidas")} e ainda em aberto`
+                    : "Nenhuma mensalidade deste mês ficou em atraso"
                 }
                 icon={Clock}
                 tone="atraso"
                 valueClassName={summary.overdueAmount > 0 ? "text-red-600" : undefined}
-                help="Mensalidades em aberto que venciam no mês selecionado e já passaram da data de hoje (ainda não pagas)."
+                help="Mensalidades que venciam neste mês, a data já passou e o pagamento ainda não entrou."
                 compare={overdueCompare ?? undefined}
               />
             </div>
@@ -287,8 +370,17 @@ export default function AcademiaFinanceiroPage() {
           <p className="mt-6 text-sm text-muted-foreground">Carregando gráficos…</p>
         ) : finance ? (
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <DebtorsCard finance={finance} hideValues={hideFinance} />
-            <MonthlyChartCard finance={finance} hideValues={hideFinance} />
+            <DebtorsCard
+              finance={finance}
+              hideValues={hideFinance}
+              title="Alunos em atraso"
+              note="Esta lista é de hoje. Ela não muda quando você escolhe outro mês acima."
+            />
+            <MonthlyChartCard
+              finance={finance}
+              hideValues={hideFinance}
+              note="O gráfico mostra os últimos meses. Ele não muda quando você escolhe outro mês acima."
+            />
           </div>
         ) : null}
       </div>
