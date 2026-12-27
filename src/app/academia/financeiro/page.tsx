@@ -13,12 +13,14 @@ import {
   getGymFinanceSummary,
   type GymDashboardFinance,
   type GymFinanceMonthSummary,
+  type GymFinancePaymentKind,
 } from "@/lib/api"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { AcademiaDashboardKpiCard } from "@/components/academia/dashboard-kpi-card"
 import { DebtorsCard, MonthlyChartCard } from "@/components/academia/owner-dashboard"
 import { FinanceExpensesCard } from "@/components/academia/finance-expenses-card"
+import { FinancePaymentsDialog } from "@/components/academia/finance-payments-dialog"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { formatMoney } from "@/lib/academia/format"
 import { maskFinanceDisplay, useHideFinanceValues } from "@/hooks/useHideFinanceValues"
@@ -87,6 +89,7 @@ export default function AcademiaFinanceiroPage() {
   const [loadingSummary, setLoadingSummary] = useState(true)
   const [loadingCharts, setLoadingCharts] = useState(true)
   const [error, setError] = useState("")
+  const [paymentList, setPaymentList] = useState<GymFinancePaymentKind | null>(null)
 
   const isCurrentMonth = month === currentMonth()
 
@@ -305,6 +308,8 @@ export default function AcademiaFinanceiroPage() {
                 tone="receita"
                 help="Soma das mensalidades pagas neste mês. Conta pela data em que o pagamento entrou."
                 compare={revenueCompare ?? undefined}
+                onOpen={() => setPaymentList("paid")}
+                actionLabel="Ver quem pagou"
               />
               <AcademiaDashboardKpiCard
                 label="Saiu"
@@ -345,6 +350,8 @@ export default function AcademiaFinanceiroPage() {
                 tone="aberto"
                 help="Mensalidades em aberto que vencem neste mês e ainda não passaram da data de hoje. Em mês passado, esse número costuma ficar zerado."
                 compare={openCompare ?? undefined}
+                onOpen={() => setPaymentList("open")}
+                actionLabel="Ver quem ainda vai pagar"
               />
               <AcademiaDashboardKpiCard
                 label="Venceu e não pagou"
@@ -359,6 +366,8 @@ export default function AcademiaFinanceiroPage() {
                 valueClassName={summary.overdueAmount > 0 ? "text-red-600" : undefined}
                 help="Mensalidades que venciam neste mês, a data já passou e o pagamento ainda não entrou."
                 compare={overdueCompare ?? undefined}
+                onOpen={() => setPaymentList("overdue")}
+                actionLabel="Ver quem não pagou"
               />
             </div>
           ) : null}
@@ -383,6 +392,14 @@ export default function AcademiaFinanceiroPage() {
             />
           </div>
         ) : null}
+
+        <FinancePaymentsDialog
+          key={paymentList ? `${month}-${paymentList}` : "closed"}
+          month={month}
+          kind={paymentList}
+          hideValues={hideFinance}
+          onClose={() => setPaymentList(null)}
+        />
       </div>
     </div>
   )

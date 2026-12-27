@@ -206,6 +206,44 @@ export function getGymFinanceSummary(month: string) {
   return json<{ summary: GymFinanceMonthSummary }>(authenticatedFetch(`/gym/finance/summary?${sp}`))
 }
 
+export type GymFinancePaymentKind = "paid" | "open" | "overdue"
+
+export interface GymFinancePaymentRow {
+  id: string
+  memberId: string
+  memberName: string
+  planName: string | null
+  amount: number
+  dueDate: string | null
+  status: PaymentStatus
+  method: PaymentMethod | null
+  paidAt: string | null
+}
+
+export interface GymFinancePaymentList {
+  kind: GymFinancePaymentKind
+  month: string
+  count: number
+  total: number
+  matchedCount: number
+  page: number
+  limit: number
+  hasMore: boolean
+  payments: GymFinancePaymentRow[]
+}
+
+export function getGymFinancePayments(
+  month: string,
+  kind: GymFinancePaymentKind,
+  options: { page?: number; limit?: number; q?: string } = {}
+) {
+  const sp = new URLSearchParams({ month, kind })
+  if (options.page) sp.set("page", String(options.page))
+  if (options.limit) sp.set("limit", String(options.limit))
+  if (options.q) sp.set("q", options.q)
+  return json<GymFinancePaymentList>(authenticatedFetch(`/gym/finance/payments?${sp}`))
+}
+
 export function listGymExpenses(month: string) {
   const sp = new URLSearchParams({ month })
   return json<{ expenses: GymExpense[] }>(authenticatedFetch(`/gym/finance/expenses?${sp}`))
