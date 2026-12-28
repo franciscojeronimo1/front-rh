@@ -2,8 +2,9 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ClipboardList, Gauge, Menu, UserCheck, Users } from "lucide-react"
+import { CircleDollarSign, ClipboardList, Gauge, Menu, UserCheck, Users } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useIsAdmin } from "@/hooks/useIsAdmin"
 
 const ITEMS = [
   { href: "/academia", label: "Painel", icon: Gauge, exact: true },
@@ -12,6 +13,8 @@ const ITEMS = [
   { href: "/academia/alunos", label: "Alunos", icon: Users },
 ] as const
 
+const FINANCE_ITEM = { href: "/academia/financeiro", label: "Financeiro", icon: CircleDollarSign } as const
+
 function isActive(pathname: string, href: string, exact?: boolean) {
   if (exact) return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
@@ -19,27 +22,30 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 
 export function GymMobileNav({ onOpenMenu }: { onOpenMenu: () => void }) {
   const pathname = usePathname()
+  const isAdmin = useIsAdmin()
+  const items = isAdmin ? [...ITEMS, FINANCE_ITEM] : ITEMS
 
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
       aria-label="Atalhos da academia"
     >
-      <ul className="grid h-16 grid-cols-5">
-        {ITEMS.map((item) => {
+      <ul className={cn("grid h-16", isAdmin ? "grid-cols-6" : "grid-cols-5")}>
+        {items.map((item) => {
           const active = isActive(pathname, item.href, "exact" in item ? item.exact : false)
           const Icon = item.icon
           return (
-            <li key={item.href}>
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium",
+                  "flex h-full min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 font-medium",
+                  isAdmin ? "text-[10px]" : "text-[11px]",
                   active ? "text-primary" : "text-slate-500"
                 )}
               >
-                <Icon className="h-5 w-5" />
-                {item.label}
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="max-w-full truncate">{item.label}</span>
               </Link>
             </li>
           )
@@ -48,7 +54,10 @@ export function GymMobileNav({ onOpenMenu }: { onOpenMenu: () => void }) {
           <button
             type="button"
             onClick={onOpenMenu}
-            className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500"
+            className={cn(
+              "flex h-full w-full flex-col items-center justify-center gap-0.5 font-medium text-slate-500",
+              isAdmin ? "text-[10px]" : "text-[11px]"
+            )}
           >
             <Menu className="h-5 w-5" />
             Mais
