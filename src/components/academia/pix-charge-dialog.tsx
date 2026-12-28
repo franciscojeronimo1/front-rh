@@ -112,7 +112,7 @@ export function PixChargeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md" data-testid="pix-dialog">
+      <DialogContent className="max-h-[min(92dvh,42rem)] overflow-y-auto sm:max-w-md" data-testid="pix-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <QrCode className="h-5 w-5" /> Cobrar via Pix

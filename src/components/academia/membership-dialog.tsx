@@ -99,7 +99,7 @@ export function MembershipDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[min(92dvh,40rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Matricular / renovar {member?.name}</DialogTitle>
           <DialogDescription>

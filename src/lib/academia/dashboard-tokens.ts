@@ -26,8 +26,8 @@ export const academiaQuickActionTone = {
 export type AcademiaQuickActionTone = keyof typeof academiaQuickActionTone
 
 export const academiaDashboardLayout = {
-  page: "min-h-screen bg-slate-50/90 p-6 md:p-8",
-  container: "mx-auto max-w-7xl space-y-8",
+  page: "min-h-screen bg-slate-50/90 p-4 sm:p-6 md:p-8",
+  container: "mx-auto max-w-7xl space-y-5 md:space-y-8",
   card: "rounded-2xl border-0 bg-white shadow-md shadow-slate-200/60",
   cardInteractive:
     "rounded-2xl border-0 bg-white shadow-md shadow-slate-200/50 transition-all hover:-translate-y-0.5 hover:shadow-lg",

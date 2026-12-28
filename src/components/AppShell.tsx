@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Dumbbell, Menu } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { NotificationBell } from "@/components/academia/notification-bell"
+import { GymMobileNav } from "@/components/academia/gym-mobile-nav"
+import { PwaInstallBanner } from "@/components/pwa-install-banner"
 import { useBusinessType } from "@/hooks/useBusinessType"
 import { useOrganization } from "@/hooks/useOrganization"
 import { homePathFor, isPathAllowed } from "@/lib/business-type"
@@ -69,6 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <>
         <Toaster richColors closeButton position="top-right" />
         {children}
+        <PwaInstallBanner />
       </>
     )
   }
@@ -106,12 +109,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div
         className={cn(
-          "flex flex-1 flex-col transition-[padding] duration-200",
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-200",
           collapsed ? "lg:pl-16" : "lg:pl-64"
         )}
       >
         {/* Mobile header */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4 lg:hidden">
+        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b bg-background px-3 pt-[env(safe-area-inset-top)] lg:hidden">
           <Button
             variant="ghost"
             size="icon"
@@ -138,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="flex-1">
+        <main className={cn("min-w-0 flex-1 overflow-x-hidden", gymEnabled && "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0")}>
           {routeAllowed ? (
             children
           ) : (
@@ -148,7 +151,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </main>
       </div>
+      {gymEnabled && <GymMobileNav onOpenMenu={() => setMobileOpen(true)} />}
     </div>
+    <PwaInstallBanner aboveNav={gymEnabled} />
     <Toaster richColors closeButton position="top-right" />
     </>
   )

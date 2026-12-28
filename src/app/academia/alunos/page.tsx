@@ -81,7 +81,7 @@ export default function AlunosPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background p-8">
+        <div className="min-h-screen bg-background p-4 md:p-8">
           <div className="mx-auto max-w-7xl">
             <TableSkeleton rows={8} columns={5} />
           </div>
@@ -402,7 +402,7 @@ function AlunosContent() {
             </div>
 
             {pagination && pagination.totalPages > 1 && (
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
                 <span>
                   {pagination.total} aluno(s) · página {pagination.page} de {pagination.totalPages}
                 </span>

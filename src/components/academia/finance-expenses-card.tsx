@@ -319,7 +319,7 @@ export function FinanceExpensesCard({
   return (
     <>
       <Card className={academiaDashboardLayout.card}>
-        <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
+        <CardHeader className="flex flex-col gap-3 space-y-0 pb-2 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <CardTitle className="text-base font-semibold text-slate-900">Despesas deste mês</CardTitle>
             <CardDescription className="text-slate-500">

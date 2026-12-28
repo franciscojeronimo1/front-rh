@@ -134,7 +134,7 @@ export default function CatracasPage() {
                       {d.brand} · {d.host ?? d.ipAddress ?? "—"}
                       {d.port ? `:${d.port}` : ""} · {d.mode}
                     </p>
-                    <p className="mt-1 flex items-center gap-2 text-xs">
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                       <Radio className={cn("h-3.5 w-3.5", d.online ? "text-emerald-500" : "text-slate-400")} />
                       {d.online ? "Agente online" : d.agentConfigured ? "Agente offline" : "Token não configurado"}
                       {d.lastSeenAt && (

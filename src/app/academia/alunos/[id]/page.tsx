@@ -185,7 +185,7 @@ export default function AlunoDetalhePage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{member.name}</h1>
+              <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">{member.name}</h1>
               <MemberStatusBadge status={member.memberStatus} />
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -196,30 +196,30 @@ export default function AlunoDetalhePage() {
               {!member.autoControl ? " · sem controle automático" : ""}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => run(() => createCheckIn(member.id), "Presença registrada")}>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <Button className="w-full sm:w-auto" onClick={() => run(() => createCheckIn(member.id), "Presença registrada")}>
               <UserCheck className="mr-2 h-4 w-4" /> Registrar presença
             </Button>
-            <Button variant="outline" onClick={() => setPlanOpen(true)}>
+            <Button className="w-full sm:w-auto" variant="outline" onClick={() => setPlanOpen(true)}>
               <CalendarClock className="mr-2 h-4 w-4" /> Matricular / renovar
             </Button>
-            <Button variant="outline" onClick={() => setEditOpen(true)}>
+            <Button className="w-full sm:w-auto" variant="outline" onClick={() => setEditOpen(true)}>
               <Pencil className="mr-2 h-4 w-4" /> Editar
             </Button>
             {wa && (
-              <Button variant="outline" asChild className="border-emerald-300 text-emerald-700">
+              <Button variant="outline" asChild className="w-full border-emerald-300 text-emerald-700 sm:w-auto">
                 <a href={wa} target="_blank" rel="noopener noreferrer">
                   <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
                 </a>
               </Button>
             )}
             {member.memberStatus === "INACTIVE" ? (
-              <Button variant="outline" onClick={() => run(() => reactivateGymMember(member.id), "Aluno reativado")}>
+              <Button className="w-full sm:w-auto" variant="outline" onClick={() => run(() => reactivateGymMember(member.id), "Aluno reativado")}>
                 <RotateCcw className="mr-2 h-4 w-4" /> Reativar
               </Button>
             ) : (
               isAdmin && (
-                <Button variant="outline" className="text-red-600" onClick={() => run(() => deactivateGymMember(member.id), "Aluno desativado")}>
+                <Button className="w-full text-red-600 sm:w-auto" variant="outline" onClick={() => run(() => deactivateGymMember(member.id), "Aluno desativado")}>
                   <UserX className="mr-2 h-4 w-4" /> Desativar
                 </Button>
               )
@@ -227,7 +227,7 @@ export default function AlunoDetalhePage() {
             {isAdmin && (
               <Button
                 variant="outline"
-                className="text-red-600"
+                className="w-full text-red-600 sm:w-auto"
                 onClick={() =>
                   setConfirm({
                     title: "Excluir aluno",
@@ -248,24 +248,24 @@ export default function AlunoDetalhePage() {
           </div>
         </div>
 
-        <div className="flex gap-2 border-b border-slate-200 pb-1">
+        <div className="-mx-1 flex gap-1 overflow-x-auto border-b border-slate-200 px-1 pb-1">
           <button
             type="button"
-            className={tab === "geral" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "px-3 py-2 text-sm text-muted-foreground"}
+            className={tab === "geral" ? "shrink-0 whitespace-nowrap border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "shrink-0 whitespace-nowrap px-3 py-2 text-sm text-muted-foreground"}
             onClick={() => setTab("geral")}
           >
             Geral
           </button>
           <button
             type="button"
-            className={tab === "acesso" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "px-3 py-2 text-sm text-muted-foreground"}
+            className={tab === "acesso" ? "shrink-0 whitespace-nowrap border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "shrink-0 whitespace-nowrap px-3 py-2 text-sm text-muted-foreground"}
             onClick={() => setTab("acesso")}
           >
             Acesso / catraca
           </button>
           <button
             type="button"
-            className={tab === "treinos" ? "border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "px-3 py-2 text-sm text-muted-foreground"}
+            className={tab === "treinos" ? "shrink-0 whitespace-nowrap border-b-2 border-primary px-3 py-2 text-sm font-semibold text-primary" : "shrink-0 whitespace-nowrap px-3 py-2 text-sm text-muted-foreground"}
             onClick={() => setTab("treinos")}
           >
             Treinos da semana
@@ -289,9 +289,9 @@ export default function AlunoDetalhePage() {
               </p>
               <p>WhatsApp: {member.phone ? formatPhone(member.phone) : "—"}</p>
               <p>CPF: {member.cpf ? formatCpf(member.cpf) : "—"}</p>
-              <p>Email: {member.email || "—"}</p>
+              <p className="break-all">Email: {member.email || "—"}</p>
               <p>Nascimento: {formatDateBR(member.birthDate)}</p>
-              {member.notes && <p className="text-muted-foreground">Obs.: {member.notes}</p>}
+              {member.notes && <p className="break-words text-muted-foreground">Obs.: {member.notes}</p>}
             </CardContent>
           </Card>
 
@@ -309,7 +309,7 @@ export default function AlunoDetalhePage() {
               ) : (
                 <ul className="divide-y text-sm">
                   {memberships.map((ms) => (
-                    <li key={ms.id} className="flex items-center gap-3 py-2">
+                    <li key={ms.id} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:gap-3">
                       <div className="min-w-0 flex-1">
                         <p className={ms.status === "CANCELLED" ? "line-through text-muted-foreground" : "font-medium"}>
                           {ms.planName} · {formatMoney(ms.price)}

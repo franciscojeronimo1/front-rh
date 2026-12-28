@@ -22,6 +22,7 @@ import {
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { formatMoney, planDurationLabel } from "@/lib/academia/format"
+import { cn } from "@/lib/utils"
 import { completeMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-input"
 
 const PRESETS = [
@@ -156,7 +157,29 @@ export default function PlanosPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="overflow-hidden rounded-2xl shadow-sm">
+          <>
+          <div className="space-y-3 md:hidden">
+            {plans.map((p) => (
+              <Card key={p.id} className={cn("rounded-2xl shadow-sm", !p.active && "opacity-60")}>
+                <CardContent className="flex items-start gap-3 p-4">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="font-semibold break-words">{p.name}</p>
+                    {p.description ? <p className="text-xs text-muted-foreground">{p.description}</p> : null}
+                    <p className="text-sm text-slate-600">
+                      {planDurationLabel(p.durationMonths, p.durationDays)} · {formatMoney(p.price)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{p.active ? "Ativo" : "Desativado"}</p>
+                  </div>
+                  {isAdmin ? (
+                    <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => open(p)} aria-label="Editar">
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card className="hidden overflow-hidden rounded-2xl shadow-sm md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -189,11 +212,12 @@ export default function PlanosPage() {
               </TableBody>
             </Table>
           </Card>
+          </>
         )}
       </div>
 
       <Dialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[min(92dvh,40rem)] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{editing === "new" ? "Novo plano" : "Editar plano"}</DialogTitle>
             <DialogDescription>Mudar o valor não altera matrículas já feitas.</DialogDescription>
@@ -218,7 +242,7 @@ export default function PlanosPage() {
               <Label htmlFor="p-name">Nome</Label>
               <Input id="p-name" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={80} />
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="p-price">Valor (R$)</Label>
                 <MoneyInput id="p-price" value={form.price} onValueChange={(price) => set("price", price)} />

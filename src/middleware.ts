@@ -59,6 +59,6 @@ export const config = {
      * - favicon.ico
      * - public folder
      */
-    "/((?!_next/static|_next/image|favicon.ico|icone.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icone.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }
