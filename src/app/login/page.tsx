@@ -12,7 +12,8 @@ import { login, checkHealth } from "@/lib/api"
 import { homePathFor } from "@/lib/business-type"
 import { setAuthToken } from "@/lib/auth"
 import { SOBRE_NOS_ATIVO } from "@/lib/site-flags"
-import { Lock, Mail, Building2, AlertCircle, Loader2 } from "lucide-react"
+import { PasswordInput } from "@/components/password-input"
+import { Mail, Building2, AlertCircle, Loader2 } from "lucide-react"
 
 function LoginForm() {
   const router = useRouter()
@@ -122,19 +123,15 @@ function LoginForm() {
 
               <div className="space-y-2">
                 <Label htmlFor="password">Senha</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    disabled={isLoading}
-                    className="pl-10"
-                  />
-                </div>
+                <PasswordInput
+                  id="password"
+                  value={password}
+                  onChange={setPassword}
+                  placeholder="••••••••"
+                  required
+                  disabled={isLoading}
+                  autoComplete="current-password"
+                />
                 <div className="text-right">
                   <Link
                     href="/esqueci-senha"

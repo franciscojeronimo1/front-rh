@@ -3,9 +3,9 @@
 import { Suspense, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { AlertCircle, Building2, CheckCircle2, Loader2, Lock } from "lucide-react"
+import { AlertCircle, Building2, CheckCircle2, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/password-input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -104,36 +104,29 @@ function RedefinirSenhaForm() {
 
                 <div className="space-y-2">
                   <Label htmlFor="password">Nova senha</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                    <Input
-                      id="password"
-                      type="password"
-                      placeholder="Mínimo 6 caracteres"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      disabled={isLoading}
-                      className="pl-10"
-                    />
-                  </div>
+                  <PasswordInput
+                    id="password"
+                    value={password}
+                    onChange={setPassword}
+                    placeholder="Mínimo 6 caracteres"
+                    required
+                    disabled={isLoading}
+                    autoComplete="new-password"
+                    minLength={6}
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="confirm">Confirmar nova senha</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                    <Input
-                      id="confirm"
-                      type="password"
-                      placeholder="Digite a senha de novo"
-                      value={confirm}
-                      onChange={(e) => setConfirm(e.target.value)}
-                      required
-                      disabled={isLoading}
-                      className="pl-10"
-                    />
-                  </div>
+                  <PasswordInput
+                    id="confirm"
+                    value={confirm}
+                    onChange={setConfirm}
+                    placeholder="Digite a senha de novo"
+                    required
+                    disabled={isLoading}
+                    autoComplete="new-password"
+                  />
                 </div>
 
                 <Button type="submit" className="w-full h-11 text-base font-semibold" disabled={isLoading}>
