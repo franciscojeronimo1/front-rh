@@ -1,3 +1,4 @@
+import { replaceAuthToken } from "@/lib/auth"
 import { authenticatedFetch } from "./http"
 
 export interface User {
@@ -47,11 +48,15 @@ export interface UpdateUserRequest {
   name?: string
   email?: string
   password?: string
+  /** Obrigatória ao trocar a própria senha ou o próprio e-mail. */
+  currentPassword?: string
 }
 
 export interface UpdateUserResponse {
   message: string
   user: User
+  /** Presente só quando o usuário troca a própria senha. */
+  token?: string
 }
 
 export async function updateUser(id: string, data: UpdateUserRequest): Promise<UpdateUserResponse> {
@@ -59,7 +64,9 @@ export async function updateUser(id: string, data: UpdateUserRequest): Promise<U
     method: "PUT",
     body: JSON.stringify(data),
   })
-  return response.json()
+  const result: UpdateUserResponse = await response.json()
+  if (result.token) replaceAuthToken(result.token)
+  return result
 }
 
 export async function deleteUser(id: string): Promise<{ message: string }> {

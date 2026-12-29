@@ -22,6 +22,12 @@ export function setAuthToken(token: string): void {
   resetBusinessTypeCache()
   resetBillingModeCache()
   resetOrganizationCache()
+  replaceAuthToken(token)
+}
+
+/** Troca o token da mesma conta (ex.: após mudar a própria senha), mantendo os caches. */
+export function replaceAuthToken(token: string): void {
+  if (typeof window === "undefined") return
   localStorage.setItem("token", token)
   document.cookie = `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
