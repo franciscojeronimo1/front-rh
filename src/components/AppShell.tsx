@@ -71,7 +71,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <>
         <Toaster richColors closeButton position="top-right" />
         {children}
-        <PwaInstallBanner />
+        {!pathname.startsWith("/plataforma") && !pathname.startsWith("/convite") && <PwaInstallBanner />}
       </>
     )
   }

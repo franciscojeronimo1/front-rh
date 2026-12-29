@@ -33,7 +33,6 @@ export interface CreateStaffRequest {
 export interface CreateStaffResponse {
   message: string
   user: User
-  token: string
 }
 
 export async function createStaff(data: CreateStaffRequest): Promise<CreateStaffResponse> {
