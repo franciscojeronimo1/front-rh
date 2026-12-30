@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
+import { BILLING_SETTINGS_HREF } from "@/components/academia/billing-settings-card"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
 import { formatDateBR, formatMoney, formatTimeBR, whatsappTextLink } from "@/lib/academia/format"
@@ -184,7 +185,7 @@ export default function CobrancasPage() {
                   </Button>
                 )}
                 <Button asChild variant="outline">
-                  <Link href="/academia/configuracoes">
+                  <Link href={BILLING_SETTINGS_HREF}>
                     <Settings2 className="mr-2 h-4 w-4" /> Configurar
                   </Link>
                 </Button>
@@ -218,7 +219,7 @@ export default function CobrancasPage() {
                     Ative em Regras automáticas para receber aqui os lembretes do dia.
                   </p>
                   <Button asChild>
-                    <Link href="/academia/configuracoes">Ir para Regras automáticas</Link>
+                    <Link href={BILLING_SETTINGS_HREF}>Ir para Regras automáticas</Link>
                   </Button>
                 </CardContent>
               </Card>

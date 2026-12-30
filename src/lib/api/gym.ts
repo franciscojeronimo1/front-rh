@@ -855,10 +855,12 @@ export function sendMemberWorkoutWhatsapp(memberId: string) {
 
 export type BillingTemplateKey = "upcoming" | "overdue" | "plan"
 export type BillingTemplates = Record<BillingTemplateKey, string>
+export type BillingTemplateVars = Record<BillingTemplateKey, string[]>
 
 export interface BillingSettings {
   templates?: BillingTemplates
   defaultTemplates?: BillingTemplates
+  templateVars?: BillingTemplateVars
   enabled: boolean
   includePix: boolean
   includePlans: boolean

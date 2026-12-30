@@ -3,29 +3,32 @@
 import { useRef, useState } from "react"
 import { RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import type { BillingTemplateKey, BillingTemplates } from "@/lib/api"
+import type { BillingTemplateKey, BillingTemplates, BillingTemplateVars } from "@/lib/api"
 
 const MAX_LENGTH = 600
 const PLACEHOLDER = /\{([^{}]*)\}/g
-const COMMON = ["nome", "academia", "data", "vencimento"]
 
-const KINDS: Record<BillingTemplateKey, { label: string; vars: string[]; vencimento: string }> = {
-  upcoming: { label: "A vencer", vars: [...COMMON, "valor"], vencimento: "vence amanhã" },
-  overdue: { label: "Atrasada", vars: [...COMMON, "valor"], vencimento: "venceu em 10/01/2027" },
-  plan: { label: "Renovação", vars: [...COMMON, "plano"], vencimento: "vence amanhã" },
+const KINDS: Record<BillingTemplateKey, { label: string; vencimento: string }> = {
+  upcoming: { label: "A vencer", vencimento: "vence amanhã" },
+  overdue: { label: "Atrasada", vencimento: "venceu em 10/01/2027" },
+  plan: { label: "Renovação", vencimento: "vence amanhã" },
 }
 
-function templateError(key: BillingTemplateKey, text: string) {
+function templateError(allowed: string[], text: string) {
   if (text.trim().length > MAX_LENGTH) return `Use no máximo ${MAX_LENGTH} caracteres.`
-  const unknown = [...text.matchAll(PLACEHOLDER)].find((m) => !KINDS[key].vars.includes(m[1]))
+  const unknown = [...text.matchAll(PLACEHOLDER)].find((m) => !allowed.includes(m[1]))
   return unknown ? `O campo ${unknown[0]} não existe neste lembrete.` : ""
 }
 
-export function hasTemplateError(templates: BillingTemplates | undefined) {
-  return !!templates && (Object.keys(KINDS) as BillingTemplateKey[]).some((k) => templateError(k, templates[k]))
+export function hasTemplateError(templates?: BillingTemplates, allowed?: BillingTemplateVars) {
+  return (
+    !!templates &&
+    !!allowed &&
+    (Object.keys(KINDS) as BillingTemplateKey[]).some((k) => templateError(allowed[k], templates[k]))
+  )
 }
 
-function preview(key: BillingTemplateKey, text: string) {
+function preview(key: BillingTemplateKey, allowed: string[], text: string) {
   const vars: Record<string, string> = {
     nome: "Maria",
     academia: "Sua Academia",
@@ -34,18 +37,20 @@ function preview(key: BillingTemplateKey, text: string) {
     valor: "R$ 100,00",
     plano: "Mensal",
   }
-  return text.replace(PLACEHOLDER, (all, v: string) => (KINDS[key].vars.includes(v) ? vars[v] : all))
+  return text.replace(PLACEHOLDER, (all, v: string) => (allowed.includes(v) ? (vars[v] ?? all) : all))
 }
 
 export function BillingTemplateEditor({
   templates,
   defaults,
+  allowed,
   includePix,
   includePlans,
   onChange,
 }: {
   templates: BillingTemplates
   defaults: BillingTemplates
+  allowed: BillingTemplateVars
   includePix: boolean
   includePlans: boolean
   onChange: (templates: BillingTemplates) => void
@@ -56,11 +61,11 @@ export function BillingTemplateEditor({
 
   // Mantém a aba de renovação visível se houver erro nela, para o dono conseguir corrigir.
   const keys = (Object.keys(KINDS) as BillingTemplateKey[]).filter(
-    (k) => k !== "plan" || includePlans || templateError(k, templates[k])
+    (k) => k !== "plan" || includePlans || templateError(allowed[k], templates[k])
   )
   const key = keys.includes(selected) ? selected : "upcoming"
   const text = templates[key]
-  const error = templateError(key, text)
+  const error = templateError(allowed[key], text)
   const update = (value: string) => onChange({ ...templates, [key]: value })
 
   const insert = (v: string) => {
@@ -95,7 +100,7 @@ export function BillingTemplateEditor({
             size="sm"
             variant={k === key ? "default" : "outline"}
             aria-pressed={k === key}
-            className={k !== key && templateError(k, templates[k]) ? "border-red-500 text-red-600" : undefined}
+            className={k !== key && templateError(allowed[k], templates[k]) ? "border-red-500 text-red-600" : undefined}
             onClick={() => {
               setTouched(false)
               setSelected(k)
@@ -120,7 +125,7 @@ export function BillingTemplateEditor({
       />
 
       <div className="flex flex-wrap gap-1.5">
-        {KINDS[key].vars.map((v) => (
+        {allowed[key].map((v) => (
           <button
             key={v}
             type="button"
@@ -152,7 +157,7 @@ export function BillingTemplateEditor({
       <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-950">
         <p className="mb-1 text-xs font-medium text-emerald-700">Prévia</p>
         <p className="whitespace-pre-wrap break-words" data-testid="billing-preview">
-          {preview(key, text.trim() || defaults[key])}
+          {preview(key, allowed[key], text.trim() || defaults[key])}
           {includePix && key !== "plan" && "\n\n[Aqui entra o Pix copia e cola]"}
         </p>
       </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Loader2, Plus, X } from "lucide-react"
@@ -14,6 +14,8 @@ import { BillingTemplateEditor, hasTemplateError } from "@/components/academia/b
 import { getBillingSettings, updateBillingSettings, type BillingSettings } from "@/lib/api"
 
 const MAX_STAGES = 6
+
+export const BILLING_SETTINGS_HREF = "/academia/configuracoes#cobrancas"
 
 function stageLabel(stage: number) {
   if (stage === 0) return "No dia do vencimento"
@@ -49,6 +51,8 @@ export function BillingSettingsCard() {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const [days, setDays] = useState("7")
+  const [customize, setCustomize] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
   const [when, setWhen] = useState<"before" | "same" | "after">("after")
 
   useEffect(() => {
@@ -59,6 +63,12 @@ export function BillingSettingsCard() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Erro ao carregar a fila de cobrança"))
   }, [])
+
+  // O cartão só existe depois de carregar, então a rolagem automática do navegador pelo #hash não funciona.
+  const loaded = !!form
+  useEffect(() => {
+    if (loaded && window.location.hash === "#cobrancas") cardRef.current?.scrollIntoView({ block: "start" })
+  }, [loaded])
 
   if (error) {
     return (
@@ -78,6 +88,8 @@ export function BillingSettingsCard() {
   const next = when === "same" ? 0 : when === "before" ? -n : n
   const duplicate = validDays && form.stages.includes(next)
   const full = form.stages.length >= MAX_STAGES
+  const showOptions = form.enabled || customize
+  const invalidTemplates = hasTemplateError(form.templates, form.templateVars)
 
   const addStage = () => {
     if (!validDays || duplicate || full) return
@@ -87,9 +99,14 @@ export function BillingSettingsCard() {
   const save = async () => {
     try {
       setSaving(true)
-      // Ao desligar a fila, descarta um texto inválido que ficou escondido.
-      const templates = hasTemplateError(form.templates) ? undefined : form.templates
-      const saved = await updateBillingSettings({ ...form, templates, defaultTemplates: undefined })
+      // Se as opções estiverem escondidas, descarta um texto inválido que ficou nelas.
+      const templates = invalidTemplates ? undefined : form.templates
+      const saved = await updateBillingSettings({
+        ...form,
+        templates,
+        defaultTemplates: undefined,
+        templateVars: undefined,
+      })
       setForm(saved)
       setSavedEnabled(saved.enabled)
       toast.success("Fila de cobrança salva")
@@ -101,7 +118,7 @@ export function BillingSettingsCard() {
   }
 
   return (
-    <Card className="rounded-2xl shadow-sm">
+    <Card ref={cardRef} id="cobrancas" className="scroll-mt-20 rounded-2xl shadow-sm">
       <CardHeader>
         <CardTitle className="text-lg">Fila de cobrança no WhatsApp</CardTitle>
         <CardDescription>
@@ -116,7 +133,7 @@ export function BillingSettingsCard() {
             checked={form.enabled}
             onChange={(v) => set("enabled", v)}
           />
-          {form.enabled && (
+          {showOptions && (
             <>
               <ToggleRow
                 title="Incluir Pix na mensagem"
@@ -134,7 +151,7 @@ export function BillingSettingsCard() {
           )}
         </div>
 
-        {form.enabled && (
+        {showOptions && (
           <div className="space-y-3">
             <p className="text-sm font-medium">Quando lembrar</p>
             <ul className="flex flex-wrap gap-2">
@@ -193,10 +210,17 @@ export function BillingSettingsCard() {
           </div>
         )}
 
-        {form.enabled && form.templates && form.defaultTemplates && (
+        {!showOptions && (
+          <Button type="button" variant="outline" className="h-auto whitespace-normal" onClick={() => setCustomize(true)}>
+            Personalizar dias e textos dos lembretes
+          </Button>
+        )}
+
+        {showOptions && form.templates && form.defaultTemplates && form.templateVars && (
           <BillingTemplateEditor
             templates={form.templates}
             defaults={form.defaultTemplates}
+            allowed={form.templateVars}
             includePix={form.includePix}
             includePlans={form.includePlans}
             onChange={(t) => set("templates", t)}
@@ -209,7 +233,7 @@ export function BillingSettingsCard() {
               <Link href="/academia/cobrancas">Abrir fila</Link>
             </Button>
           )}
-          <Button onClick={save} disabled={saving || form.stages.length === 0 || (form.enabled && hasTemplateError(form.templates))}>
+          <Button onClick={save} disabled={saving || form.stages.length === 0 || (showOptions && invalidTemplates)}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Salvar fila
           </Button>
