@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ActiveToggle } from "@/components/ui/active-toggle"
+import { BillingTemplateEditor, hasTemplateError } from "@/components/academia/billing-template-editor"
 import { getBillingSettings, updateBillingSettings, type BillingSettings } from "@/lib/api"
 
 const MAX_STAGES = 6
@@ -86,7 +87,9 @@ export function BillingSettingsCard() {
   const save = async () => {
     try {
       setSaving(true)
-      const saved = await updateBillingSettings(form)
+      // Ao desligar a fila, descarta um texto inválido que ficou escondido.
+      const templates = hasTemplateError(form.templates) ? undefined : form.templates
+      const saved = await updateBillingSettings({ ...form, templates, defaultTemplates: undefined })
       setForm(saved)
       setSavedEnabled(saved.enabled)
       toast.success("Fila de cobrança salva")
@@ -190,13 +193,23 @@ export function BillingSettingsCard() {
           </div>
         )}
 
+        {form.enabled && form.templates && form.defaultTemplates && (
+          <BillingTemplateEditor
+            templates={form.templates}
+            defaults={form.defaultTemplates}
+            includePix={form.includePix}
+            includePlans={form.includePlans}
+            onChange={(t) => set("templates", t)}
+          />
+        )}
+
         <div className="flex flex-wrap justify-end gap-2">
           {savedEnabled && (
             <Button asChild variant="outline">
               <Link href="/academia/cobrancas">Abrir fila</Link>
             </Button>
           )}
-          <Button onClick={save} disabled={saving || form.stages.length === 0}>
+          <Button onClick={save} disabled={saving || form.stages.length === 0 || (form.enabled && hasTemplateError(form.templates))}>
             {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Salvar fila
           </Button>

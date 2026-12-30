@@ -10,10 +10,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
-import { pixWhatsappMessage } from "@/components/academia/pix-charge-dialog"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { academiaDashboardLayout } from "@/lib/academia/dashboard-tokens"
-import { formatDateBR, formatMoney, whatsappTextLink } from "@/lib/academia/format"
+import { formatDateBR, formatMoney, formatTimeBR, whatsappTextLink } from "@/lib/academia/format"
 import {
   chargeGymPix,
   getBillingQueue,
@@ -23,7 +22,15 @@ import {
   undoBilling,
   type BillingItem,
   type BillingQueue,
+  type GymPixCharge,
 } from "@/lib/api"
+
+/** O Pix vai sempre depois do texto, para um modelo personalizado nunca ficar sem o código. */
+function withPixCode(message: string, charge: GymPixCharge) {
+  const exp = charge.pix?.expiresAt
+  const validity = exp ? ` (válido até ${formatDateBR(exp)} às ${formatTimeBR(exp)})` : ""
+  return `${message}\n\nPara pagar, copie o código Pix abaixo e cole no app do banco${validity}:\n\n${charge.pix?.qrCode ?? ""}`
+}
 
 const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback)
 const hasPhone = (phone: string | null) => (phone ?? "").replace(/\D/g, "").length >= 10
@@ -110,7 +117,7 @@ export default function CobrancasPage() {
         return
       }
       if (!charge.pix?.qrCode) throw new Error("O Mercado Pago não devolveu o código Pix")
-      const link = whatsappTextLink(item.member.phone, pixWhatsappMessage(item.member.name, charge))
+      const link = whatsappTextLink(item.member.phone, withPixCode(item.message, charge))
       if (tab && !tab.closed) {
         tab.location.href = link
         await handle(item, "SENT")
