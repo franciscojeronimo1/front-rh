@@ -17,6 +17,7 @@ import {
   type GymNotification,
 } from "@/lib/api"
 import { useBusinessType } from "@/hooks/useBusinessType"
+import { notificationHref } from "@/lib/academia/notification-actions"
 import { NotificationItem } from "./notification-item"
 
 const POLL_MS = 60_000
@@ -74,6 +75,8 @@ export function NotificationBell({ className }: { className?: string }) {
   }
 
   const handleItemClick = async (n: GymNotification) => {
+    // O link navega na hora; a marcação como lido termina em segundo plano.
+    if (notificationHref(n)) setOpen(false)
     if (!n.readAt) {
       setItems((prev) => prev.map((i) => (i.id === n.id ? { ...i, readAt: new Date().toISOString() } : i)))
       setUnread((u) => Math.max(0, u - 1))
@@ -124,7 +127,13 @@ export function NotificationBell({ className }: { className?: string }) {
             </p>
           ) : (
             items.map((n) => (
-              <NotificationItem key={n.id} notification={n} compact onClick={() => handleItemClick(n)} />
+              <NotificationItem
+                key={n.id}
+                notification={n}
+                compact
+                href={notificationHref(n)}
+                onClick={() => void handleItemClick(n)}
+              />
             ))
           )}
         </div>

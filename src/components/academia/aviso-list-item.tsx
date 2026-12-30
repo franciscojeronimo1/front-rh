@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import type { GymNotification } from "@/lib/api"
 import { NotificationItem } from "@/components/academia/notification-item"
 import {
+  notificationHref,
   notificationMemberId,
   primaryNotificationAction,
   whatsappForNotification,
@@ -26,7 +27,7 @@ export function AvisoListItem({
   onMarkSeen: (n: GymNotification) => void
   onRenew: (n: GymNotification) => void
   onCheckIn: (n: GymNotification) => void
-  /** false = só texto (histórico) */
+  /** false = sem botões de ação (histórico) */
   showActions?: boolean
 }) {
   const unread = !notification.readAt
@@ -42,7 +43,8 @@ export function AvisoListItem({
         unread && "bg-primary/[0.04]"
       )}
     >
-      <NotificationItem notification={notification} interactive={false} />
+      {/* Aqui o aviso só sai dos pendentes pelo botão, como nos outros atalhos. */}
+      <NotificationItem notification={notification} href={notificationHref(notification)} />
       {!showActions ? null : (
       <div className="mt-2 flex flex-wrap items-center gap-2 pl-11">
         {action?.kind === "renew" && (

@@ -9,6 +9,14 @@ export function notificationMemberId(n: GymNotification): string | null {
   return n.memberId ?? n.member?.id ?? null
 }
 
+/** Destino ao clicar no corpo do aviso. */
+export function notificationHref(n: GymNotification): string | null {
+  const memberId = notificationMemberId(n)
+  if (memberId) return `/academia/alunos/${memberId}`
+  const action = primaryNotificationAction(n)
+  return action?.kind === "link" ? action.href : null
+}
+
 export function primaryNotificationAction(n: GymNotification): NotificationAction | null {
   const memberId = notificationMemberId(n)
   const byType: Partial<Record<GymNotificationType, NotificationAction | null>> = {

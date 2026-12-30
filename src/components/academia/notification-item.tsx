@@ -1,6 +1,7 @@
 "use client"
 
-import { AlertTriangle, BadgeCheck, CalendarClock, CalendarX2, CircleAlert, PartyPopper, UserX } from "lucide-react"
+import Link from "next/link"
+import { AlertTriangle, BadgeCheck, CalendarClock, CalendarX2, ChevronRight, CircleAlert, PartyPopper, UserX } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { GymNotification, GymNotificationType } from "@/lib/api"
 import { formatRelative } from "@/lib/academia/format"
@@ -18,36 +19,37 @@ const ICONS: Record<GymNotificationType, { icon: typeof AlertTriangle; className
 export function NotificationItem({
   notification,
   compact,
+  href,
   onClick,
-  interactive,
 }: {
   notification: GymNotification
   compact?: boolean
+  /** Com href o aviso vira link; sem href e com onClick, vira botão. */
+  href?: string | null
   onClick?: () => void
-  /** false = só leitura (página de avisos); default = interativo se tiver onClick */
-  interactive?: boolean
 }) {
   const { icon: Icon, className } = ICONS[notification.type] ?? ICONS.MEMBER_AT_RISK
   const unread = !notification.readAt
-  const isInteractive = interactive ?? Boolean(onClick)
-  const Wrapper = isInteractive ? "button" : "div"
-  return (
-    <Wrapper
-      type={isInteractive ? "button" : undefined}
-      onClick={onClick}
-      className={cn(
-        "flex w-full items-start gap-3 text-left",
-        isInteractive && "cursor-pointer rounded-lg p-3 transition-colors hover:bg-muted/60",
-        !isInteractive && "gap-3",
-        isInteractive && unread && "bg-primary/5"
-      )}
-    >
+  const classes = cn(
+    "group flex w-full items-start gap-3 text-left",
+    compact && "cursor-pointer rounded-lg p-3 transition-colors hover:bg-muted/60",
+    compact && unread && "bg-primary/5"
+  )
+
+  const content = (
+    <>
       <span className={cn("mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full", className)}>
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-2">
-          <span className={cn("text-sm text-foreground", unread ? "font-semibold" : "font-medium")}>
+          <span
+            className={cn(
+              "text-sm text-foreground",
+              unread ? "font-semibold" : "font-medium",
+              href && !compact && "group-hover:underline"
+            )}
+          >
             {notification.title}
           </span>
           {unread && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Não lido" />}
@@ -57,6 +59,23 @@ export function NotificationItem({
         </span>
         <span className="mt-1 block text-[11px] text-muted-foreground/80">{formatRelative(notification.createdAt)}</span>
       </span>
-    </Wrapper>
+      {href && <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden />}
+    </>
   )
+
+  if (href) {
+    return (
+      <Link href={href} onClick={onClick} className={classes}>
+        {content}
+      </Link>
+    )
+  }
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={classes}>
+        {content}
+      </button>
+    )
+  }
+  return <div className={classes}>{content}</div>
 }
