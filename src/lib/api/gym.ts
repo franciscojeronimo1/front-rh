@@ -852,3 +852,44 @@ export function sendMemberWorkoutWhatsapp(memberId: string) {
     authenticatedFetch(`/gym/members/${memberId}/workouts/whatsapp`, { method: "POST" })
   )
 }
+
+export interface BillingSettings {
+  enabled: boolean
+  includePix: boolean
+  includePlans: boolean
+  /** Dias em relação ao vencimento: negativo = antes, 0 = no dia, positivo = depois. */
+  stages: number[]
+}
+
+export interface BillingItem {
+  key: string
+  kind: "PAYMENT" | "PLAN"
+  paymentId: string | null
+  member: { id: string; name: string; phone: string | null }
+  dueDate: string
+  amount: number | null
+  planName: string | null
+  offset: number
+  stage: number
+  message: string
+}
+
+export interface BillingQueue {
+  settings: BillingSettings
+  pixEnabled: boolean
+  items: BillingItem[]
+  excluded: { id: string; name: string }[]
+}
+
+const billingSend = <T>(path: string, method: "POST" | "PUT", body: unknown) =>
+  json<T>(authenticatedFetch(`/gym/billing/${path}`, { method, body: JSON.stringify(body) }))
+
+export const getBillingQueue = () => json<BillingQueue>(authenticatedFetch("/gym/billing/queue"))
+export const getBillingSettings = () => json<BillingSettings>(authenticatedFetch("/gym/billing/settings"))
+export const updateBillingSettings = (data: BillingSettings) => billingSend<BillingSettings>("settings", "PUT", data)
+export const markBilling = (item: Pick<BillingItem, "key" | "stage">, outcome: "SENT" | "SKIPPED") =>
+  billingSend<{ ok: boolean }>("mark", "POST", { key: item.key, stage: item.stage, outcome })
+export const undoBilling = (item: Pick<BillingItem, "key" | "stage">) =>
+  billingSend<{ ok: boolean }>("undo", "POST", { key: item.key, stage: item.stage })
+export const setBillingExcluded = (memberId: string, excluded: boolean) =>
+  billingSend<{ ok: boolean }>(`members/${memberId}`, "PUT", { excluded })

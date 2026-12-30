@@ -34,6 +34,7 @@ import {
   CircleDollarSign,
   DoorOpen,
   ScanLine,
+  MessageCircle,
 } from "lucide-react"
 import {
   DropdownMenu,
@@ -68,6 +69,7 @@ const navItems = [
       { href: "/academia/alunos", label: "Alunos", icon: Users },
       { href: "/academia/planos", label: "Planos", icon: CreditCard },
       { href: "/academia/financeiro", label: "Financeiro", icon: CircleDollarSign, admin: true },
+      { href: "/academia/cobrancas", label: "Cobranças", icon: MessageCircle, admin: true },
       { href: "/academia/renovacoes", label: "Renovações", icon: CalendarClock },
       { href: "/academia/acessos", label: "Acessos do dia", icon: ScanLine },
       { href: "/academia/avisos", label: "Avisos", icon: Bell },

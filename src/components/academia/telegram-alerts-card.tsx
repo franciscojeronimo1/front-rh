@@ -234,7 +234,7 @@ export function TelegramAlertsCard() {
         <div className="divide-y">
           <ToggleRow
             title="Resumo diário"
-            description="Uma mensagem por dia ~23h (Brasília) com pagamentos, check-ins, negadas e pendências."
+            description="Uma mensagem por dia por volta das 6h (Brasília) com pagamentos, check-ins e acessos negados de ontem, mais as pendências atuais."
             checked={flags.telegramDigestEnabled}
             onChange={(v) => setFlag("telegramDigestEnabled", v)}
           />

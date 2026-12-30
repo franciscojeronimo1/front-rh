@@ -13,6 +13,7 @@ import { getGymSettings, updateGymSettings, type GymSettings } from "@/lib/api"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { MercadoPagoCard } from "@/components/academia/mercado-pago-card"
+import { BillingSettingsCard } from "@/components/academia/billing-settings-card"
 import { TelegramAlertsCard } from "@/components/academia/telegram-alerts-card"
 import { formatRelative } from "@/lib/academia/format"
 
@@ -320,6 +321,7 @@ export default function ConfiguracoesAcademiaPage() {
           </CardContent>
         </Card>
 
+        {isAdmin && <BillingSettingsCard />}
         {isAdmin && <TelegramAlertsCard />}
         {isAdmin && <MercadoPagoCard />}
       </div>
