@@ -1,21 +1,25 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { Building2, Dumbbell, Loader2, LogOut, Plus, RefreshCw, Search, Send, ShieldCheck } from "lucide-react"
+import { Ban, Building2, ChevronLeft, ChevronRight, Dumbbell, Loader2, LogOut, Plus, RefreshCw, RotateCcw, Search, Send, ShieldCheck, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/api/http"
 import {
   errorMessage,
   platformApi,
   type AccessStatus,
+  type ClientFilter,
   type PlatformAdmin,
   type PlatformClient,
+  type PlatformClientPage,
   type PlatformClientResult,
   type PlatformLog,
 } from "@/lib/api/platform"
+import { DeleteClientDialog } from "./delete-client-dialog"
 import { NewClientDialog } from "./new-client-dialog"
 import { ErrorAlert, Loading } from "./shared"
 
@@ -25,6 +29,7 @@ const STATUS: Record<AccessStatus, { label: string; className: string }> = {
   EXPIRED: { label: "Convite expirado", className: "bg-red-500/10 text-red-700 dark:text-red-400" },
   NOT_SENT: { label: "E-mail não enviado", className: "bg-red-500/10 text-red-700 dark:text-red-400" },
 }
+const DISABLED_STATUS = { label: "Desativado", className: "bg-muted text-muted-foreground" }
 
 const ACTIONS: Record<string, string> = {
   ADMIN_SETUP_LINK: "Link de ativação gerado",
@@ -33,12 +38,32 @@ const ACTIONS: Record<string, string> = {
   LOGIN_LOCKED: "Acesso bloqueado por tentativas",
   LOGOUT: "Saída do painel",
   CLIENT_CREATED: "Cliente criado",
+  CLIENT_DISABLED: "Cliente desativado",
+  CLIENT_ENABLED: "Cliente reativado",
+  CLIENT_DELETED: "Cliente excluído",
   INVITE_RESENT: "Convite reenviado",
   INVITE_EMAIL_FAILED: "Falha ao enviar convite",
   INVITE_ACCEPTED: "Convite aceito",
 }
 
+type Tab = ClientFilter | "audit"
+const TABS: { id: Tab; label: string }[] = [
+  { id: "active", label: "Clientes" },
+  { id: "disabled", label: "Desativados" },
+  { id: "audit", label: "Histórico" },
+]
+
 const dateTime = (iso: string) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+const dateOnly = (iso: string) => new Date(iso).toLocaleDateString("pt-BR")
+
+function lastAccessLabel(iso: string | null) {
+  if (!iso) return "Sem acesso registrado"
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((startOfDay(new Date()) - startOfDay(new Date(iso))) / 86_400_000)
+  if (days <= 0) return "Último acesso hoje"
+  if (days === 1) return "Último acesso ontem"
+  return `Último acesso há ${days} dias`
+}
 
 function billingLabel(c: PlatformClient) {
   if (c.billing === "MANUAL") return "Cobrança manual"
@@ -47,14 +72,20 @@ function billingLabel(c: PlatformClient) {
 }
 
 export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onExit: (notice: string) => void }) {
-  const [tab, setTab] = useState<"clients" | "audit">("clients")
-  const [clients, setClients] = useState<PlatformClient[] | null>(null)
+  const [tab, setTab] = useState<Tab>("active")
+  const [data, setData] = useState<PlatformClientPage | null>(null)
   const [logs, setLogs] = useState<PlatformLog[] | null>(null)
   const [error, setError] = useState("")
   const [version, setVersion] = useState(0)
+  const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
+  const [page, setPage] = useState(1)
   const [creating, setCreating] = useState(false)
-  const [resending, setResending] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [toDisable, setToDisable] = useState<PlatformClient | null>(null)
+  const [toDelete, setToDelete] = useState<PlatformClient | null>(null)
+
+  const reload = () => setVersion((v) => v + 1)
 
   const handleSessionError = useCallback(
     (err: unknown) => {
@@ -67,12 +98,23 @@ export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onE
     [onExit]
   )
 
+  // Espera a pessoa parar de digitar antes de buscar no servidor.
+  useEffect(() => {
+    const term = searchInput.trim()
+    if (term === search) return
+    const timer = setTimeout(() => {
+      setSearch(term)
+      setPage(1)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [searchInput, search])
+
   useEffect(() => {
     let active = true
     const load =
-      tab === "clients"
-        ? platformApi.clients().then((data) => active && setClients(data))
-        : platformApi.audit().then((data) => active && setLogs(data))
+      tab === "audit"
+        ? platformApi.audit().then((result) => active && setLogs(result))
+        : platformApi.clients(page, tab, search).then((result) => active && setData(result))
     load
       .then(() => active && setError(""))
       .catch((err) => {
@@ -81,36 +123,66 @@ export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onE
     return () => {
       active = false
     }
-  }, [tab, version, handleSessionError])
+  }, [tab, page, search, version, handleSessionError])
 
-  function applyResult({ client, emailSent }: PlatformClientResult, created: boolean) {
-    setClients((list) => [client, ...(list ?? []).filter((c) => c.id !== client.id)].sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+  function notifyInvite({ client, emailSent }: PlatformClientResult, created: boolean) {
     if (emailSent) toast.success(`Convite enviado para ${client.owner?.email}.`)
     else toast.error(`${created ? "Cliente criado, mas o" : "O"} e-mail não foi enviado. Tente reenviar o convite.`, { duration: 8000 })
   }
 
-  async function resend(id: string) {
-    setResending(id)
-    try {
-      applyResult(await platformApi.resendInvite(id), false)
-    } catch (err) {
-      if (!handleSessionError(err)) {
-        toast.error(errorMessage(err))
-        setVersion((v) => v + 1)
-      }
-    } finally {
-      setResending(null)
-    }
+  function openTab(next: Tab) {
+    setError("")
+    setTab(next)
+    setPage(1)
   }
+
+  function onCreated(result: PlatformClientResult) {
+    notifyInvite(result, true)
+    setSearchInput("")
+    setSearch("")
+    openTab("active")
+    reload()
+  }
+
+  async function run(id: string, action: () => Promise<void>) {
+    setBusyId(id)
+    try {
+      await action()
+    } catch (err) {
+      if (handleSessionError(err)) return
+      toast.error(errorMessage(err))
+    } finally {
+      setBusyId(null)
+    }
+    reload()
+  }
+
+  const resend = (id: string) => run(id, async () => notifyInvite(await platformApi.resendInvite(id), false))
+
+  const setDisabled = (client: PlatformClient, disabled: boolean) =>
+    run(client.id, async () => {
+      try {
+        await platformApi.setDisabled(client.id, disabled)
+        toast.success(`${client.name} foi ${disabled ? "desativado" : "reativado"}.`)
+      } finally {
+        setToDisable(null)
+      }
+    })
 
   async function logout() {
     await platformApi.logout().catch(() => undefined)
     onExit("")
   }
 
-  const term = search.trim().toLowerCase()
-  const visible = clients?.filter((c) => [c.name, c.owner?.name, c.owner?.email].some((v) => v?.toLowerCase().includes(term)) || !term)
-  const pending = clients?.filter((c) => c.accessStatus !== "ACTIVE").length ?? 0
+  function goToPage(next: number) {
+    setPage(next)
+    window.scrollTo({ top: 0 })
+  }
+
+  const summary = data?.summary
+  const pagination = data?.pagination
+  // Enquanto a outra aba carrega, não mostra os itens da anterior.
+  const visible = data?.clients.filter((c) => Boolean(c.disabledAt) === (tab === "disabled"))
 
   return (
     <div className="min-h-dvh bg-muted/30">
@@ -131,10 +203,10 @@ export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onE
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold">Clientes</h1>
-            {clients && (
+            {summary && (
               <p className="text-sm text-muted-foreground">
-                {clients.length} {clients.length === 1 ? "empresa" : "empresas"}
-                {pending > 0 && ` · ${pending} aguardando primeiro acesso`}
+                {summary.active} {summary.active === 1 ? "empresa ativa" : "empresas ativas"}
+                {summary.pending > 0 && ` · ${summary.pending} aguardando primeiro acesso`}
               </p>
             )}
           </div>
@@ -144,42 +216,46 @@ export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onE
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="grid flex-1 grid-cols-2 rounded-lg bg-muted p-1 sm:max-w-xs" role="tablist">
-            {(["clients", "audit"] as const).map((t) => (
+          <div className="flex min-w-0 flex-1 rounded-lg bg-muted p-1 sm:max-w-md" role="tablist">
+            {TABS.map((t) => (
               <button
-                key={t}
+                key={t.id}
                 role="tab"
-                aria-selected={tab === t}
-                onClick={() => {
-                  setError("")
-                  setTab(t)
-                }}
-                className={cn("h-9 cursor-pointer rounded-md text-sm font-medium", tab === t ? "bg-background shadow-sm" : "text-muted-foreground")}
+                aria-selected={tab === t.id}
+                onClick={() => openTab(t.id)}
+                className={cn("h-9 flex-auto cursor-pointer truncate rounded-md px-1 text-xs font-medium sm:text-sm", tab === t.id ? "bg-background shadow-sm" : "text-muted-foreground")}
               >
-                {t === "clients" ? "Clientes" : "Histórico"}
+                {t.label}
+                {t.id === "disabled" && summary && summary.disabled > 0 && ` (${summary.disabled})`}
               </button>
             ))}
           </div>
-          <Button variant="outline" size="icon-lg" className="ml-auto" aria-label="Atualizar" onClick={() => setVersion((v) => v + 1)}>
+          <Button variant="outline" size="icon-lg" className="ml-auto" aria-label="Atualizar" onClick={reload}>
             <RefreshCw />
           </Button>
         </div>
 
         <ErrorAlert message={error} />
 
-        {tab === "clients" ? (
-          !visible ? (
+        {tab !== "audit" ? (
+          !visible || !pagination ? (
             !error && <Loading />
           ) : (
             <>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input type="search" aria-label="Buscar cliente" placeholder="Buscar por empresa, nome ou e-mail" className="h-11 bg-background pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <Input type="search" maxLength={100} aria-label="Buscar cliente" placeholder="Buscar por empresa, nome ou e-mail" className="h-11 bg-background pl-9" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
               </div>
-              {visible.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhum cliente encontrado.</p>}
+              {visible.length === 0 && data.clients.length === 0 && (
+                <p className="py-10 text-center text-sm text-muted-foreground">
+                  {tab === "disabled" && !search ? "Nenhum cliente desativado." : "Nenhum cliente encontrado."}
+                </p>
+              )}
               <ul className="space-y-3">
                 {visible.map((c) => {
                   const Icon = c.businessType === "GYM" ? Dumbbell : Building2
+                  const status = c.disabledAt ? DISABLED_STATUS : STATUS[c.accessStatus]
+                  const busy = busyId === c.id
                   return (
                     <li key={c.id} className="rounded-xl border bg-card p-4 shadow-xs">
                       <div className="flex items-start gap-3">
@@ -189,32 +265,66 @@ export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onE
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <h2 className="break-words font-semibold">{c.name}</h2>
-                            <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", STATUS[c.accessStatus].className)}>
-                              {STATUS[c.accessStatus].label}
-                            </span>
+                            <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", status.className)}>{status.label}</span>
                           </div>
                           <p className="mt-1 break-words text-sm text-muted-foreground">
                             {c.owner ? `${c.owner.name} · ${c.owner.email}` : "Sem responsável"}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {c.businessType === "GYM" ? "Academia" : "Padrão"} · {billingLabel(c)} · {c.usersCount}{" "}
-                            {c.usersCount === 1 ? "usuário" : "usuários"} · desde {new Date(c.createdAt).toLocaleDateString("pt-BR")}
+                            {c.usersCount === 1 ? "usuário" : "usuários"} · desde {dateOnly(c.createdAt)}
                           </p>
-                          {c.accessStatus === "PENDING" && c.inviteExpiresAt && (
+                          <p className="mt-1 text-xs text-muted-foreground" title={c.lastAccessAt ? dateTime(c.lastAccessAt) : undefined}>
+                            {lastAccessLabel(c.lastAccessAt)}
+                            {c.disabledAt && ` · Desativado em ${dateOnly(c.disabledAt)}`}
+                          </p>
+                          {!c.disabledAt && c.accessStatus === "PENDING" && c.inviteExpiresAt && (
                             <p className="mt-1 text-xs text-muted-foreground">Convite válido até {dateTime(c.inviteExpiresAt)}</p>
                           )}
                         </div>
                       </div>
-                      {c.accessStatus !== "ACTIVE" && (
-                        <Button variant="outline" className="mt-3 h-10 w-full sm:ml-13 sm:w-auto" disabled={resending !== null} onClick={() => resend(c.id)}>
-                          {resending === c.id ? <Loader2 className="animate-spin" /> : <Send />}
-                          Reenviar convite
-                        </Button>
-                      )}
+                      <div className="mt-3 flex flex-wrap gap-2 sm:pl-13">
+                        {c.disabledAt ? (
+                          <>
+                            <Button variant="outline" className="h-10 flex-1 sm:flex-none" disabled={busyId !== null} onClick={() => setDisabled(c, false)}>
+                              {busy ? <Loader2 className="animate-spin" /> : <RotateCcw />}
+                              Reativar
+                            </Button>
+                            <Button variant="outline" className="h-10 flex-1 text-destructive hover:text-destructive sm:flex-none" disabled={busyId !== null} onClick={() => setToDelete(c)}>
+                              <Trash2 /> Excluir
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            {c.accessStatus !== "ACTIVE" && (
+                              <Button variant="outline" className="h-10 flex-1 sm:flex-none" disabled={busyId !== null} onClick={() => resend(c.id)}>
+                                {busy ? <Loader2 className="animate-spin" /> : <Send />}
+                                Reenviar convite
+                              </Button>
+                            )}
+                            <Button variant="ghost" className="ml-auto h-10 text-muted-foreground" disabled={busyId !== null} onClick={() => setToDisable(c)} aria-label={`Desativar ${c.name}`}>
+                              <Ban /> Desativar
+                            </Button>
+                          </>
+                        )}
+                      </div>
                     </li>
                   )
                 })}
               </ul>
+              {pagination.totalPages > 1 && (
+                <nav className="flex items-center justify-between gap-2" aria-label="Paginação">
+                  <Button variant="outline" className="h-10" disabled={pagination.page <= 1} onClick={() => goToPage(pagination.page - 1)}>
+                    <ChevronLeft /> Anterior
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    {pagination.page} de {pagination.totalPages}
+                  </span>
+                  <Button variant="outline" className="h-10" disabled={pagination.page >= pagination.totalPages} onClick={() => goToPage(pagination.page + 1)}>
+                    Próxima <ChevronRight />
+                  </Button>
+                </nav>
+              )}
             </>
           )
         ) : !logs ? (
@@ -238,7 +348,37 @@ export function PlatformDashboard({ admin, onExit }: { admin: PlatformAdmin; onE
         )}
       </main>
 
-      <NewClientDialog open={creating} onOpenChange={setCreating} onCreated={(r) => applyResult(r, true)} onSessionError={handleSessionError} />
+      <NewClientDialog open={creating} onOpenChange={setCreating} onCreated={onCreated} onSessionError={handleSessionError} />
+
+      <ConfirmDialog
+        open={toDisable !== null}
+        onOpenChange={(open) => !open && setToDisable(null)}
+        title={`Desativar ${toDisable?.name ?? ""}?`}
+        description="Todos os usuários desta empresa perdem o acesso agora. Os dados ficam guardados e você pode reativar quando quiser."
+        confirmLabel="Desativar"
+        destructive
+        loading={busyId !== null}
+        onConfirm={() => (toDisable ? setDisabled(toDisable, true) : undefined)}
+      >
+        {toDisable?.hasLiveStripe && (
+          <p className="rounded-md bg-amber-500/15 p-3 text-sm">
+            Este cliente tem assinatura no Stripe. Desativar não cancela a cobrança.
+          </p>
+        )}
+      </ConfirmDialog>
+
+      {toDelete && (
+        <DeleteClientDialog
+          client={toDelete}
+          onClose={() => setToDelete(null)}
+          onSessionError={handleSessionError}
+          onDeleted={() => {
+            toast.success(`${toDelete.name} foi excluído.`)
+            setToDelete(null)
+            reload()
+          }}
+        />
+      )}
     </div>
   )
 }

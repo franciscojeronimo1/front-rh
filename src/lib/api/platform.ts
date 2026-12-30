@@ -26,10 +26,26 @@ export interface PlatformClient {
   plan: "FREE" | "PREMIUM"
   subscriptionStatus: string | null
   createdAt: string
+  disabledAt: string | null
+  lastAccessAt: string | null
+  hasLiveStripe: boolean
   usersCount: number
   owner: { name: string; email: string } | null
   accessStatus: AccessStatus
   inviteExpiresAt: string | null
+}
+
+export type ClientFilter = "active" | "disabled"
+
+export interface PlatformClientPage {
+  clients: PlatformClient[]
+  pagination: { page: number; totalPages: number; total: number; pageSize: number }
+  summary: { active: number; disabled: number; pending: number }
+}
+
+export interface DeletionPreview {
+  items: { label: string; count: number }[]
+  blockedReason: string | null
 }
 
 export interface NewPlatformClient {
@@ -128,7 +144,17 @@ export const platformApi = {
       clearPlatformSession()
     }
   },
-  clients: async () => (await request<{ clients: PlatformClient[] }>("/platform/clients", { auth: true })).clients,
+  clients: (page: number, status: ClientFilter, search: string) => {
+    const query = new URLSearchParams({ page: String(page), status })
+    if (search) query.set("search", search)
+    return request<PlatformClientPage>(`/platform/clients?${query}`, { auth: true })
+  },
+  setDisabled: (id: string, disabled: boolean) =>
+    request(`/platform/clients/${encodeURIComponent(id)}/${disabled ? "disable" : "enable"}`, { post: true, auth: true }),
+  deletionPreview: (id: string) =>
+    request<DeletionPreview>(`/platform/clients/${encodeURIComponent(id)}/deletion`, { auth: true }),
+  deleteClient: (id: string, confirmName: string, code: string) =>
+    request(`/platform/clients/${encodeURIComponent(id)}/delete`, { body: { confirmName, code }, auth: true }),
   createClient: (body: NewPlatformClient) => request<PlatformClientResult>("/platform/clients", { body, auth: true }),
   resendInvite: (id: string) =>
     request<PlatformClientResult>(`/platform/clients/${encodeURIComponent(id)}/invite`, { post: true, auth: true }),
