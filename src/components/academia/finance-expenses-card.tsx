@@ -1,5 +1,6 @@
 "use client"
 
+import { useOpenFromQuery } from "@/hooks/useOpenFromQuery"
 import { useCallback, useEffect, useState } from "react"
 import { format, parse } from "date-fns"
 import { ptBR } from "date-fns/locale"
@@ -201,6 +202,8 @@ export function FinanceExpensesCard({
     })
     setOpen(true)
   }
+
+  useOpenFromQuery(true, openCreate)
 
   const openEdit = (row: GymExpense) => {
     setEditing(row)

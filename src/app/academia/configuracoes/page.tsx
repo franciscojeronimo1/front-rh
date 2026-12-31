@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ActiveToggle } from "@/components/ui/active-toggle"
 import { getGymSettings, updateGymSettings, type GymSettings } from "@/lib/api"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
+import { useScrollToHash } from "@/hooks/useScrollToHash"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { MercadoPagoCard } from "@/components/academia/mercado-pago-card"
 import { BillingSettingsCard } from "@/components/academia/billing-settings-card"
@@ -127,6 +128,8 @@ export default function ConfiguracoesAcademiaPage() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Erro ao carregar configurações"))
   }, [])
+
+  useScrollToHash(!!form)
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => (f ? { ...f, [key]: value } : f))
 

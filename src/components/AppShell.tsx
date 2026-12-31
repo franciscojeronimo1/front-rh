@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dumbbell, Menu } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { NotificationBell } from "@/components/academia/notification-bell"
+import { HelpMascot } from "@/components/academia/help-mascot"
 import { GymMobileNav } from "@/components/academia/gym-mobile-nav"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
 import { useBusinessType } from "@/hooks/useBusinessType"
@@ -131,7 +132,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
             <span className="truncate">{mobileBrandTitle}</span>
           </span>
-          {gymEnabled && <NotificationBell className="ml-auto" />}
+          {gymEnabled && (
+            <>
+              <HelpMascot variant="header" />
+              <NotificationBell />
+            </>
+          )}
         </header>
 
         {/* Desktop: barra superior com avisos da academia */}
@@ -141,7 +147,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className={cn("min-w-0 flex-1 overflow-x-hidden", gymEnabled && "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0")}>
+        <main className={cn("min-w-0 flex-1 overflow-x-hidden", gymEnabled && "pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-20")}>
           {routeAllowed ? (
             children
           ) : (
@@ -152,6 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {gymEnabled && <GymMobileNav onOpenMenu={() => setMobileOpen(true)} />}
+      {gymEnabled && <HelpMascot variant="floating" />}
     </div>
     <PwaInstallBanner aboveNav={gymEnabled} />
     <Toaster richColors closeButton position="top-right" />

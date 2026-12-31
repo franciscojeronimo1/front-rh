@@ -160,7 +160,7 @@ export function TelegramAlertsCard() {
   const botReady = !!bot?.configured
 
   return (
-    <Card className="rounded-2xl shadow-sm">
+    <Card id="telegram" className="scroll-mt-20 rounded-2xl shadow-sm">
       <CardHeader>
         <CardTitle className="text-lg">Alertas no Telegram</CardTitle>
         <CardDescription>

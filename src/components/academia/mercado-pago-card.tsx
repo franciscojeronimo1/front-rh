@@ -79,7 +79,7 @@ export function MercadoPagoCard() {
 
   const acc = status?.account
   return (
-    <Card id="pix" className="scroll-mt-6 rounded-2xl shadow-sm" data-testid="mercadopago-card">
+    <Card id="pix" className="scroll-mt-20 rounded-2xl shadow-sm" data-testid="mercadopago-card">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
           <QrCode className="h-5 w-5" /> Recebimento por Pix

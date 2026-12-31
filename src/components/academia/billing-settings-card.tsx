@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { toast } from "sonner"
 import { Loader2, Plus, X } from "lucide-react"
@@ -52,7 +52,6 @@ export function BillingSettingsCard() {
   const [saving, setSaving] = useState(false)
   const [days, setDays] = useState("7")
   const [customize, setCustomize] = useState(false)
-  const cardRef = useRef<HTMLDivElement>(null)
   const [when, setWhen] = useState<"before" | "same" | "after">("after")
 
   useEffect(() => {
@@ -63,12 +62,6 @@ export function BillingSettingsCard() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Erro ao carregar a fila de cobrança"))
   }, [])
-
-  // O cartão só existe depois de carregar, então a rolagem automática do navegador pelo #hash não funciona.
-  const loaded = !!form
-  useEffect(() => {
-    if (loaded && window.location.hash === "#cobrancas") cardRef.current?.scrollIntoView({ block: "start" })
-  }, [loaded])
 
   if (error) {
     return (
@@ -118,7 +111,7 @@ export function BillingSettingsCard() {
   }
 
   return (
-    <Card ref={cardRef} id="cobrancas" className="scroll-mt-20 rounded-2xl shadow-sm">
+    <Card id="cobrancas" className="scroll-mt-20 rounded-2xl shadow-sm">
       <CardHeader>
         <CardTitle className="text-lg">Fila de cobrança no WhatsApp</CardTitle>
         <CardDescription>

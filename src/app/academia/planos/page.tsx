@@ -21,6 +21,7 @@ import {
 } from "@/lib/api"
 import { AcademiaPageHeader } from "@/components/academia/academia-page-header"
 import { useIsAdmin } from "@/hooks/useIsAdmin"
+import { useOpenFromQuery } from "@/hooks/useOpenFromQuery"
 import { formatMoney, planDurationLabel } from "@/lib/academia/format"
 import { cn } from "@/lib/utils"
 import { completeMoneyInput, formatMoneyInput, parseMoneyInput } from "@/lib/money-input"
@@ -83,6 +84,8 @@ export default function PlanosPage() {
     )
     setEditing(p)
   }
+
+  useOpenFromQuery(isAdmin, () => open("new"))
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }))
 
